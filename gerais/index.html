@@ -226,6 +226,10 @@ select:disabled,input:disabled{opacity:.5}
       <input id="minProb" type="range" min="40" max="90" step="1">
     </div>
     <div>
+      <label for="minOdd">Odd mínima: <b id="minOddVal"></b></label>
+      <input id="minOdd" type="range" min="1" max="5" step="0.1">
+    </div>
+    <div>
       <label for="window">Janela de jogos</label>
       <select id="window">
         <option value="6">Ao vivo + próximas 6h</option>
@@ -239,7 +243,7 @@ select:disabled,input:disabled{opacity:.5}
   <div class="lg-tools">
     <input id="lgFilter" type="search" placeholder="Filtrar ligas (ex.: brasil, copa, inglaterra)" autocomplete="off">
     <button id="lgReload" type="button">🔄 Atualizar lista (grátis)</button>
-    <button id="lgNone" type="button">Desmarcar todas</button>
+    <button id="lgAll" type="button">Marcar todas</button>
   </div>
   <div id="leagues"></div>
   <div class="note">Cada liga marcada gasta cerca de 2 créditos por atualização. Ligas apagadas estão fora de temporada agora e não são consultadas. A lista completa vem da própria API quando sua chave está configurada.</div>
@@ -351,7 +355,7 @@ select:disabled,input:disabled{opacity:.5}
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.1</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -429,7 +433,7 @@ const store = {
   set(k,v){try{localStorage.setItem("ag_"+k,JSON.stringify(v))}catch{}}
 };
 const S = {
-  apiKey: store.get("apiKey",""), region: store.get("region","eu"), minProb: store.get("minProb",60),
+  apiKey: store.get("apiKey",""), region: store.get("region","eu"), minProb: store.get("minProb",60), minOdd: store.get("minOdd",1),
   refresh: store.get("refresh",600), window: store.get("window",24),
   leagues: store.get("leagues",DEFAULT_LEAGUES), scores: store.get("scores",false),
   markets: store.get("markets",["fav","over","combo"]),
@@ -481,7 +485,7 @@ function renderLeagueChips(){
     const wrap=document.createElement("div"); wrap.className="chips";
     for(const k of keys){
       const c=makeChip(k,LG[k].name,S.leagues.includes(k),(key,on)=>{
-        S.leagues=on?[...new Set([...S.leagues,key])]:S.leagues.filter(x=>x!==key); store.set("leagues",S.leagues); leagueCount(); credInfo();
+        S.leagues=on?[...new Set([...S.leagues,key])]:S.leagues.filter(x=>x!==key); store.set("leagues",S.leagues); leagueCount(); updateLgAll(); credInfo();
       },leagueActive(k)?"":" off");
       if(!leagueActive(k)) c.title="Fora de temporada agora";
       wrap.appendChild(c);
@@ -489,7 +493,7 @@ function renderLeagueChips(){
     g.appendChild(wrap); box.appendChild(g);
   }
   if(!box.children.length) box.innerHTML='<div class="note">Nenhuma liga com esse nome.</div>';
-  leagueCount();
+  leagueCount(); if($("lgAll")) updateLgAll();
 }
 function leagueCount(){
   const total=Object.keys(LG).length, act=Object.keys(LG).filter(leagueActive).length;
@@ -504,7 +508,20 @@ async function reloadLeagues(silent){
 }
 $("lgFilter").oninput=renderLeagueChips;
 $("lgReload").onclick=()=>reloadLeagues(false);
-$("lgNone").onclick=()=>{S.leagues=[];store.set("leagues",[]);renderLeagueChips();credInfo()};
+// Um botão só: marca todas as ligas visíveis (em temporada) ou desmarca todas
+function visibleLeagues(){const f=norm($("lgFilter").value);return Object.keys(LG).filter(k=>leagueActive(k)&&(!f||norm(LG[k].name+" "+LG[k].region+" "+k).includes(f)))}
+function updateLgAll(){
+  const vis=visibleLeagues(), allOn=vis.length>0&&vis.every(k=>S.leagues.includes(k));
+  $("lgAll").textContent=allOn?`Desmarcar todas (${vis.length})`:`Marcar todas (${vis.length})`;
+  $("lgAll").dataset.on=allOn?"1":"";
+}
+$("lgAll").onclick=()=>{
+  const vis=visibleLeagues();
+  if($("lgAll").dataset.on){ S.leagues=S.leagues.filter(k=>!vis.includes(k)); }
+  else{ S.leagues=[...new Set([...S.leagues,...vis])];
+    toast(`${S.leagues.length} ligas marcadas: cada atualização completa gasta ≈ ${activeLeagues().length*2} créditos. No modo econômico, atualize liga por liga.`); }
+  store.set("leagues",S.leagues); renderLeagueChips(); credInfo();
+};
 renderLeagueChips();
 
 // Mercados agrupados
@@ -532,6 +549,12 @@ $("autoCheck").onchange=e=>{S.autoCheck=e.target.checked;store.set("autoCheck",S
 $("eco").checked=S.eco;
 $("eco").onchange=e=>setEco(e.target.checked);
 $("scores").onchange=e=>{S.scores=e.target.checked;store.set("scores",S.scores);credInfo()};
+$("minOdd").value=S.minOdd; const showMinOdd=()=>$("minOddVal").textContent=S.minOdd<=1?"sem limite":S.minOdd.toFixed(1).replace(".",",");
+showMinOdd();
+$("minOdd").oninput=e=>{S.minOdd=Math.round(+e.target.value*10)/10;showMinOdd();store.set("minOdd",S.minOdd);render()};
+// odd usada no filtro: a melhor odd das casas ou, nos mercados de modelo, a odd justa
+const oddOf=b=>b.odd||b.fairOdd;
+const passOdd=b=>S.minOdd<=1||oddOf(b)>=S.minOdd-1e-9;
 $("minProb").oninput=e=>{S.minProb=+e.target.value;$("minProbVal").textContent=S.minProb+"%";store.set("minProb",S.minProb);render()};
 $("alertProb").oninput=e=>{S.alertProb=+e.target.value;$("alertProbVal").textContent=S.alertProb+"%";store.set("alertProb",S.alertProb)};
 $("alertOn").onchange=async e=>{
@@ -940,7 +963,7 @@ async function notify(title,body){
   }
 }
 function runAlerts(list){
-  const above=list.filter(b=>b.prob*100>=S.alertProb && S.markets.includes(b.type));
+  const above=list.filter(b=>b.prob*100>=S.alertProb && S.markets.includes(b.type) && passOdd(b));
   const keys=new Set(above.map(b=>b.key));
   const fresh=alertSeen?above.filter(b=>!alertSeen.has(b.key)):[];
   alertSeen=keys;
@@ -1130,7 +1153,7 @@ function render(){
   }
   if(filter==="hist"){renderHist();return}
 
-  let list=bets.filter(b=>b.prob*100>=S.minProb), bar="";
+  let list=bets.filter(b=>b.prob*100>=S.minProb&&passOdd(b)), bar="";
   if(filter==="all") list=list.filter(b=>S.markets.includes(b.type));
   else if(filter==="live") list=list.filter(b=>b.live&&S.markets.includes(b.type));
   else if(filter==="value") list=list.filter(b=>evOf(b)>0.02);
@@ -1144,7 +1167,7 @@ function render(){
   // Ordenação: probabilidade é o fator principal; leve bônus para valor (EV positivo)
   list.sort((a,b)=>(b.prob+Math.max(0,evOf(b))*0.1)-(a.prob+Math.max(0,evOf(a))*0.1));
   if(filter==="all"){const seen=new Set(); list=list.filter(b=>!seen.has(b.id)&&seen.add(b.id));}
-  const empty=bets.length?`Nenhuma aposta acima de ${S.minProb}% aqui. Baixe a probabilidade mínima ou ligue mais mercados nas configurações.`
+  const empty=bets.length?`Nenhuma aposta acima de ${S.minProb}%${S.minOdd>1?` com odd ${S.minOdd.toFixed(1).replace(".",",")} ou mais`:""} aqui. Baixe a probabilidade ou a odd mínima, ou ligue mais mercados nas configurações.`
     :(S.eco&&!demo?"Modo econômico: nada foi carregado ainda. Use os botões 🔄 acima para atualizar uma liga.":"Sem dados ainda. Clique em Demo ou em Dados reais.");
   $("list").innerHTML=bar+(list.length?list.slice(0,60).map(betCard).join(""):`<div class="empty">${empty}</div>`);
   const ms=$("moreSel"); if(ms) ms.onchange=e=>{moreSel=e.target.value;render()};
