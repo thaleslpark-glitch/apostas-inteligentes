@@ -59,6 +59,7 @@ h2{font:700 22px/1.1 var(--f-disp);text-transform:uppercase;letter-spacing:.5px;
 .dot.on{background:var(--acc);box-shadow:0 0 8px var(--acc)}
 button{font:600 14px var(--f-body);border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--txt)}
 button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
 button.danger{border-color:var(--low);color:var(--low)}
 button:focus-visible,.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 input,select{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;width:100%}
@@ -224,11 +225,17 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
     </div>
     <div>
       <label>&nbsp;</label>
-      <label class="check"><input id="scores" type="checkbox"> Placar ao vivo e conferência automática de resultados</label>
+      <label class="check"><input id="scores" type="checkbox"> Placar ao vivo nos jogos em andamento</label>
     </div>
     <div>
       <label>&nbsp;</label>
       <button id="btnEco" type="button">💡 Modo econômico</button>
+    </div>
+    <div>
+      <label class="check"><input id="histOn" type="checkbox"> Salvar apostas no histórico</label>
+    </div>
+    <div>
+      <label class="check"><input id="autoCheck" type="checkbox"> Conferir resultados sozinho (só com o placar ligado; gasta créditos)</label>
     </div>
   </div>
   <div class="cred" id="credInfo"></div>
@@ -291,7 +298,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4.1</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -340,7 +347,8 @@ const S = {
   markets: store.get("markets",["fav","over","combo"]),
   conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url="),
   alertOn: store.get("alertOn",false), alertProb: store.get("alertProb",75),
-  remaining: store.get("remaining",null)
+  remaining: store.get("remaining",null),
+  histOn: store.get("histOn",true), autoCheck: store.get("autoCheck",true)
 };
 let HIST = store.get("hist",{});
 const saveHist=()=>store.set("hist",HIST);
@@ -367,6 +375,9 @@ chipGroup($("markets"),MKT,S.markets,v=>{S.markets=v;store.set("markets",v);rend
   S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
 });
 $("refresh").onchange=e=>{S.refresh=+e.target.value;store.set("refresh",S.refresh);credInfo();if(timer)schedule()};
+$("histOn").checked=S.histOn; $("autoCheck").checked=S.autoCheck;
+$("histOn").onchange=e=>{S.histOn=e.target.checked;store.set("histOn",S.histOn)};
+$("autoCheck").onchange=e=>{S.autoCheck=e.target.checked;store.set("autoCheck",S.autoCheck);credInfo()};
 $("scores").onchange=e=>{S.scores=e.target.checked;store.set("scores",S.scores);credInfo()};
 $("minProb").oninput=e=>{S.minProb=+e.target.value;$("minProbVal").textContent=S.minProb+"%";store.set("minProb",S.minProb);render()};
 $("alertProb").oninput=e=>{S.alertProb=+e.target.value;$("alertProbVal").textContent=S.alertProb+"%";store.set("alertProb",S.alertProb)};
@@ -521,7 +532,7 @@ async function loadLive(){
       const evs=(await api(`sports/${lk}/odds`,{regions:S.region,markets:"h2h,totals",oddsFormat:"decimal"}))
         .filter(ev=>new Date(ev.commence_time).getTime()<=until);
       const hasLive=evs.some(ev=>new Date(ev.commence_time).getTime()<=Date.now());
-      const hasPending=Object.values(HIST).some(r=>r.sport===lk&&r.result==null&&r.start<Date.now()-110*60e3);
+      const hasPending=S.autoCheck&&Object.values(HIST).some(r=>r.sport===lk&&r.result==null&&r.start<Date.now()-110*60e3);
       if(S.scores && (hasLive||hasPending)){
         try{
           const map=parseScores(await api(`sports/${lk}/scores`,{daysFrom:1}));
@@ -558,7 +569,7 @@ async function checkResults(){
 
 // ---------- Histórico ----------
 function recordHist(list){
-  if(demo)return;
+  if(demo||!S.histOn)return;
   let ch=false;
   for(const b of list){
     if(b.live)continue;
@@ -604,6 +615,7 @@ function renderHist(){
   const src=demo?(demoHist||(demoHist=makeDemoHist())):HIST;
   const recs=Object.values(src), done=recs.filter(r=>r.result==="win"||r.result==="loss");
   const pending=recs.filter(r=>r.result==null);
+  const ignored=recs.filter(r=>r.result==="ignored").length;
   const st=+$("stake").value||10;
   const bands=[[0,.5,"abaixo de 50%"],[.5,.6,"50% a 59%"],[.6,.7,"60% a 69%"],[.7,.8,"70% a 79%"],[.8,1.01,"80% ou mais"]];
   const head=`<tr><th>Grupo</th><th>Apostas</th><th>Esperado → real</th><th>Comparação</th><th>Lucro (R$ ${st} cada)</th></tr>`;
@@ -627,9 +639,11 @@ function renderHist(){
       </div>
       <div class="row-btns">
         <button id="btnCheck" class="pri" type="button">🔄 Conferir resultados (${pending.length} pendente${pending.length===1?"":"s"})</button>
+        <button id="btnIgnore" type="button"${pending.length?"":" disabled"}>🚫 Ignorar pendentes</button>
         <button id="btnClearHist" class="danger" type="button">Apagar histórico</button>
       </div>
-      <div class="note">Conferir gasta cerca de 2 créditos por liga com jogos pendentes. Com “Placar ao vivo” ligado, a conferência acontece sozinha. A API só guarda resultados dos últimos 3 dias.</div>
+      <div class="note">Conferir gasta cerca de 2 créditos por liga com jogos pendentes. <b>Ignorar pendentes</b> tira esses jogos da fila de conferência, e eles não gastam mais nenhum crédito.
+      ${ignored?`${ignored} aposta${ignored===1?"":"s"} ignorada${ignored===1?"":"s"} (fora das estatísticas). `:""}${S.histOn?"":"<b>O histórico está desligado</b>: novas apostas não estão sendo salvas. "}A API só guarda resultados dos últimos 3 dias.</div>
     </div>
     <h2>Por faixa de probabilidade</h2>
     <div class="panel tbl-wrap"><table>${head}${bandRows||'<tr><td colspan="5" style="color:var(--mut)">Ainda não há apostas conferidas.</td></tr>'}</table></div>
@@ -639,6 +653,13 @@ function renderHist(){
     <h2>Últimas apostas conferidas</h2>
     <div class="panel">${recent||'<div style="color:var(--mut)">Nada conferido ainda. Volte depois que os jogos acabarem.</div>'}</div>`;
   $("btnCheck").onclick=checkResults;
+  $("btnIgnore").onclick=e=>{
+    const b=e.currentTarget;
+    if(b.dataset.c){
+      let n=0; for(const r of Object.values(src)) if(r.result==null){r.result="ignored";n++}
+      if(!demo)saveHist(); render(); toast(`${n} aposta(s) pendente(s) ignorada(s). Nenhum crédito será gasto com elas.`);
+    } else { b.dataset.c="1"; b.textContent=`Toque de novo para ignorar ${pending.length}`; setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="🚫 Ignorar pendentes"}},4000) }
+  };
   $("btnClearHist").onclick=e=>{
     const b=e.currentTarget;
     if(b.dataset.c){ if(demo){demoHist=null}else{HIST={};saveHist()} render(); toast("Histórico apagado."); }
@@ -650,7 +671,7 @@ function renderHist(){
 function credInfo(){
   const L=S.leagues.length, per=L*2+(S.scores?L*2:0);
   const perHour=S.refresh>0?Math.round(per*3600/S.refresh):null;
-  let txt=`≈ <b>${per}</b> créditos por atualização (${L} liga${L===1?"":"s"} × 2${S.scores?" + placar, quando há jogo ao vivo":""}). `;
+  let txt=`≈ <b>${per}</b> créditos por atualização (${L} liga${L===1?"":"s"} × 2${S.scores?" + placar, quando há jogo ao vivo"+(S.autoCheck?" ou resultado pendente":""):""}). `;
   txt+= perHour!=null ? `Com o app aberto: até <b>${perHour}</b> por hora.` : "No modo manual, só gasta quando você clica em Dados reais.";
   if(S.remaining!=null){
     txt+=` Restam <b>${S.remaining}</b> créditos`;
