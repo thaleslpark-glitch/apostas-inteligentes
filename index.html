@@ -144,6 +144,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 .slip-items{width:100%;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--txt);color:var(--bg);
   padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:9;max-width:min(92vw,520px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.age{color:var(--mid)}
 .foot{font-size:12px;color:var(--mut);margin-top:24px;text-align:center}
 @media(max-width:600px){
   .summary{grid-template-columns:repeat(2,1fr)}
@@ -166,7 +167,8 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 <div class="wrap">
 <header>
   <h1>⚽ Apostas <em>Inteligentes</em></h1>
-  <button id="btnStart" class="pri">▶ Dados reais</button>
+  <button id="btnStart" class="pri" title="Busca odds novas na API (gasta créditos)">▶ Dados reais</button>
+  <button id="btnFree" title="Refaz a tela com os dados já salvos, sem gastar créditos">🔁 Atualizar (grátis)</button>
   <button id="btnDemo">Demo</button>
   <div class="status"><span id="dot" class="dot"></span><span id="statusTxt">Parado</span></div>
 </header>
@@ -243,6 +245,25 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
     <div>
       <label class="check"><input id="autoCheck" type="checkbox"> Conferir resultados sozinho (só com o placar ligado; gasta créditos)</label>
     </div>
+    <div>
+      <label for="reuseMin">Reaproveitar ligas atualizadas há menos de</label>
+      <select id="reuseMin">
+        <option value="0">Nunca (sempre busca de novo)</option>
+        <option value="2">2 minutos</option>
+        <option value="5">5 minutos</option>
+        <option value="10">10 minutos</option>
+        <option value="15">15 minutos</option>
+        <option value="30">30 minutos</option>
+      </select>
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <label class="check"><input id="precheck" type="checkbox"> Pular ligas sem jogos na janela (confere antes, grátis)</label>
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <label class="check"><input id="bg" type="checkbox"> Continuar atualizando com o app em segundo plano (gasta mais)</label>
+    </div>
   </div>
   <div class="cred" id="credInfo"></div>
 
@@ -304,7 +325,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4.3</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4.4</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -354,7 +375,8 @@ const S = {
   conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url="),
   alertOn: store.get("alertOn",false), alertProb: store.get("alertProb",75),
   remaining: store.get("remaining",null),
-  histOn: store.get("histOn",true), autoCheck: store.get("autoCheck",true)
+  histOn: store.get("histOn",true), autoCheck: store.get("autoCheck",true),
+  reuseMin: store.get("reuseMin",5), precheck: store.get("precheck",true), bg: store.get("bg",false)
 };
 let HIST = store.get("hist",{});
 const saveHist=()=>store.set("hist",HIST);
@@ -374,7 +396,7 @@ function chipGroup(el, items, selected, onChange){
     el.appendChild(c);
   }
 }
-chipGroup($("leagues"),LEAGUES,S.leagues,v=>{S.leagues=v;store.set("leagues",v);credInfo();updateLgAll()});
+chipGroup($("leagues"),LEAGUES,S.leagues,v=>{S.leagues=v;store.set("leagues",v);credInfo();updateLgAll();rebuildSoon()});
 // Um botão só: marca todas as ligas ou desmarca todas
 function updateLgAll(){
   const n=Object.keys(LEAGUES).length, allOn=Object.keys(LEAGUES).every(k=>S.leagues.includes(k));
@@ -384,7 +406,7 @@ $("lgAll").onclick=()=>{
   const on=!$("lgAll").dataset.on;
   S.leagues=on?Object.keys(LEAGUES):[]; store.set("leagues",S.leagues);
   document.querySelectorAll("#leagues .chip").forEach(c=>c.classList.toggle("sel",on));
-  updateLgAll(); credInfo();
+  updateLgAll(); credInfo(); rebuildSoon();
   if(on) toast(`Todas as ${S.leagues.length} ligas marcadas: cada atualização gasta ≈ ${S.leagues.length*2} créditos. Use o modo econômico.`);
 };
 updateLgAll();
@@ -392,7 +414,12 @@ chipGroup($("markets"),MKT,S.markets,v=>{S.markets=v;store.set("markets",v);rend
 
 ["apiKey","region","window","conn","proxy"].forEach(id=>$(id).onchange=e=>{
   S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
+  if(id==="window") rebuildSoon();
 });
+$("reuseMin").value=String(S.reuseMin); $("precheck").checked=S.precheck; $("bg").checked=S.bg;
+$("reuseMin").onchange=e=>{S.reuseMin=+e.target.value;store.set("reuseMin",S.reuseMin)};
+$("precheck").onchange=e=>{S.precheck=e.target.checked;store.set("precheck",S.precheck)};
+$("bg").onchange=e=>{S.bg=e.target.checked;store.set("bg",S.bg)};
 $("refresh").onchange=e=>{S.refresh=+e.target.value;store.set("refresh",S.refresh);credInfo();if(timer)schedule()};
 $("histOn").checked=S.histOn; $("autoCheck").checked=S.autoCheck;
 $("histOn").onchange=e=>{S.histOn=e.target.checked;store.set("histOn",S.histOn)};
@@ -547,33 +574,108 @@ function resolveHist(scoreMap){
   if(n)saveHist();
   return n;
 }
+// ---------- Odds salvas no aparelho: a tela pode ser refeita sem gastar créditos ----------
+const lgName=k=>LEAGUES[k]||k;
+let RAW = store.get("raw",null); if(!RAW||!RAW.leagues) RAW={leagues:{}};
+let lastLoadAt = Object.values(RAW.leagues).reduce((m,l)=>Math.max(m,l.at||0),0)||null;
+function compactEvent(ev){
+  return {id:ev.id,home_team:ev.home_team,away_team:ev.away_team,commence_time:ev.commence_time,sh:ev.sh??null,sa:ev.sa??null,
+    bookmakers:(ev.bookmakers||[]).map(bk=>({title:bk.title,markets:(bk.markets||[]).filter(m=>m.key==="h2h"||m.key==="totals").map(m=>({key:m.key,
+      outcomes:(m.key==="totals"?m.outcomes.filter(o=>o.point===2.5):m.outcomes).map(o=>({name:o.name,point:o.point,price:o.price}))}))}))};
+}
+function saveRaw(){
+  const lim=Date.now()-3*3600e3;   // jogos que começaram há mais de 3 h já acabaram
+  for(const sp in RAW.leagues){
+    const L=RAW.leagues[sp]; L.events=L.events.filter(e=>new Date(e.commence_time).getTime()>lim);
+    if(!L.events.length && Date.now()-L.at>86400e3) delete RAW.leagues[sp];
+  }
+  store.set("raw",RAW);
+}
+// Refaz a lista de apostas a partir das odds salvas (grátis)
+function rebuild(){
+  if(demo) return 0;
+  const now=Date.now(), until=now+S.window*3600e3, from=now-3*3600e3, list=[];
+  for(const sp of S.leagues){
+    const L=RAW.leagues[sp]; if(!L) continue;
+    for(const ev of L.events){
+      const t=new Date(ev.commence_time).getTime();
+      if(t<from||t>until) continue;
+      list.push(...analyze(ev,lgName(sp),sp).map(b=>({...b,loadedAt:L.at})));
+    }
+  }
+  setBets(list);
+  return list.length;
+}
+let rbT=null; const rebuildSoon=()=>{ if(demo)return; clearTimeout(rbT); rbT=setTimeout(rebuild,250) };
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length)await fn(items[i++])}))}
+// Odds de uma liga inteira: ≈2 créditos (vencedor + gols), não importa quantos jogos ela tenha
+async function fetchLeague(sp){
+  const evs=await api(`sports/${sp}/odds`,{regions:S.region,markets:"h2h,totals",oddsFormat:"decimal"});
+  const old=new Map((RAW.leagues[sp]?.events||[]).map(e=>[e.id,e]));
+  RAW.leagues[sp]={at:Date.now(),events:evs.map(e=>{const c=compactEvent(e),o=old.get(e.id);if(o&&o.sh!=null){c.sh=o.sh;c.sa=o.sa}return c})};
+}
+// Placar: só jogos ao vivo custa 1 crédito; com resultados recentes (para o histórico), 2
+async function fetchScores(sp,withHistory){
+  const map=parseScores(await api(`sports/${sp}/scores`,withHistory?{daysFrom:1}:{}));
+  if(withHistory) resolveHist(map);
+  const L=RAW.leagues[sp]; if(L) L.events.forEach(e=>{const x=map.get(e.id); if(x&&!x.completed){e.sh=x.h;e.sa=x.a}});
+}
+function spentSince(before){ return before!=null&&S.remaining!=null?Math.max(0,before-S.remaining):null }
+function fmtAgo(t){ const m=Math.round((Date.now()-t)/60000); return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h${m%60?` ${m%60}`:""}` }
+
 async function loadLive(){
   if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key nas configurações para ver dados reais.");return}
-  if(!S.leagues.length){$("cfgBox").open=true;setStatus(false,"Escolha pelo menos uma liga.");return}
-  setStatus(true,"Atualizando…");
-  const until=Date.now()+S.window*3600e3, all=[], errors=[];
-  await Promise.all(S.leagues.map(async lk=>{
+  let leagues=[...S.leagues];
+  if(!leagues.length){$("cfgBox").open=true;setStatus(false,"Escolha pelo menos uma liga.");return}
+  const before=S.remaining, now=Date.now(), until=now+S.window*3600e3, errors=[];
+  let reused=[], skipped=[];
+  // 1) reaproveita ligas atualizadas há pouco (grátis)
+  if(S.reuseMin>0){
+    reused=leagues.filter(sp=>RAW.leagues[sp]&&now-RAW.leagues[sp].at<S.reuseMin*60e3);
+    leagues=leagues.filter(sp=>!reused.includes(sp));
+  }
+  // 2) pergunta de graça quais ligas têm jogo na janela e só paga por essas
+  if(S.precheck && leagues.length){
+    setStatus(true,`Vendo quais ligas têm jogos (grátis)… 0/${leagues.length}`);
+    const keep=[]; let n=0;
+    await pool(leagues,4,async sp=>{
+      try{ const ev=await api(`sports/${sp}/events`,{});
+        if(ev.some(e=>{const t=new Date(e.commence_time).getTime();return t>now-2.5*3600e3&&t<=until})) keep.push(sp);
+        else { skipped.push(sp); RAW.leagues[sp]={at:Date.now(),events:[]}; }
+      }catch(e){ if(e.message==="BLOQUEADO") errors.push(e.message); else keep.push(sp) }
+      setStatus(true,`Vendo quais ligas têm jogos (grátis)… ${++n}/${leagues.length}`);
+    });
+    leagues=keep;
+  }
+  // 3) odds (≈2 créditos por liga) e, se ligado, placar
+  if(leagues.length) setStatus(true,`Buscando odds de ${leagues.length} liga(s)…`);
+  await pool(leagues,4,async sp=>{
     try{
-      const evs=(await api(`sports/${lk}/odds`,{regions:S.region,markets:"h2h,totals",oddsFormat:"decimal"}))
-        .filter(ev=>new Date(ev.commence_time).getTime()<=until);
-      const hasLive=evs.some(ev=>new Date(ev.commence_time).getTime()<=Date.now());
-      const hasPending=S.autoCheck&&Object.values(HIST).some(r=>r.sport===lk&&r.result==null&&r.start<Date.now()-110*60e3);
-      if(S.scores && (hasLive||hasPending)){
-        try{
-          const map=parseScores(await api(`sports/${lk}/scores`,{daysFrom:1}));
-          resolveHist(map);
-          evs.forEach(ev=>{const s=map.get(ev.id);if(s&&!s.completed){ev.sh=s.h;ev.sa=s.a}});
-        }catch{}
-      }
-      for(const ev of evs) all.push(...analyze(ev,LEAGUES[lk],lk));
-    }catch(e){ if(!String(e.message).startsWith("404")) errors.push(e.message) }
-  }));
-  if(errors.includes("BLOQUEADO") && !all.length){
+      await fetchLeague(sp);
+      const L=RAW.leagues[sp], hasLive=L.events.some(e=>new Date(e.commence_time).getTime()<=Date.now());
+      const hasPending=S.autoCheck&&Object.values(HIST).some(r=>r.sport===sp&&r.result==null&&r.start<Date.now()-110*60e3);
+      if(S.scores && (hasLive||hasPending)) await fetchScores(sp,hasPending).catch(()=>{});
+    }catch(e){ if(!/^(404|422)/.test(e.message)) errors.push(e.message) }
+  });
+  if(errors.includes("BLOQUEADO") && !Object.keys(RAW.leagues).length){
     setStatus(false,"Este navegador bloqueou a conexão com a API. Em Configurações → Conexão, tente “Sempre via proxy”.");
     return;
   }
-  setBets(all);
-  setStatus(true, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Algumas ligas falharam"}`:`Atualizado às ${new Date().toLocaleTimeString("pt-BR")}${lastVia==="proxy"?" (via proxy)":""}`);
+  saveRaw(); lastLoadAt=Date.now(); rebuild();
+  const spent=spentSince(before);
+  const parts=[`Atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`];
+  parts.push(spent!=null?`gastou ${spent} crédito${spent===1?"":"s"}`:`≈${leagues.length*2} créditos`);
+  if(skipped.length) parts.push(`${skipped.length} liga${skipped.length===1?"":"s"} sem jogos pulada${skipped.length===1?"":"s"} de graça`);
+  if(reused.length) parts.push(`${reused.length} reaproveitada${reused.length===1?"":"s"} (atualizada${reused.length===1?"":"s"} há menos de ${S.reuseMin} min)`);
+  if(lastVia==="proxy") parts.push("via proxy");
+  setStatus(!errors.length, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Conexão bloqueada em algumas ligas"}`:parts.join(" · "));
+}
+function freeRefresh(){
+  if(!S.apiKey){toast("Configure sua API key primeiro.");return}
+  demo=false;
+  const n=rebuild();
+  setStatus(true, lastLoadAt?`🔁 Tela atualizada com os dados salvos (${n?"odds de "+fmtAgo(lastLoadAt):"nenhum jogo nas ligas marcadas"}). Não gastou créditos.`
+    :"Nada salvo ainda. Toque em Dados reais para carregar odds.");
 }
 async function checkResults(){
   if(demo){toast("No modo demo o histórico é fictício.");return}
@@ -828,7 +930,7 @@ function render(){
       <div class="ring" style="background:conic-gradient(${c} ${p*3.6}deg,var(--line) 0)"><span>${p}%</span></div>
       <div style="min-width:0">
         <div class="match">${esc(b.home)} × ${esc(b.away)}${b.score?`<span class="score">${esc(b.score)}</span>`:""}</div>
-        <div class="meta">${b.live?`<span class="tag t-live">AO VIVO ${esc(b.minute||"")}</span>`:""}${esc(b.league)} · ${b.live?"começou "+fmtTime(b.start):fmtTime(b.start)} · ${b.books} casas${b.note?" · "+esc(b.note):""}</div>
+        <div class="meta">${b.live?`<span class="tag t-live">AO VIVO ${esc(b.minute||"")}</span>`:""}${esc(b.league)} · ${b.live?"começou "+fmtTime(b.start):fmtTime(b.start)} · ${b.books} casas${b.note?" · "+esc(b.note):""}${!demo&&b.loadedAt&&Date.now()-b.loadedAt>10*60e3?` · <span class="age">odds ${fmtAgo(b.loadedAt)}</span>`:""}</div>
         <div class="pick">${isNew?'<span class="tag t-new">NOVO</span>':""}${TAG[b.type]}${b.src==="modelo"?'<span class="tag t-model">MODELO</span>':""}${v>0.02?'<span class="tag t-val">VALOR</span>':""} ${esc(b.label)}</div>
       </div>
       <div class="odds">${oddsHtml}</div>
@@ -866,9 +968,20 @@ function renderSlip(){
 $("stake").oninput=()=>{renderSlip();if(filter==="hist")render()};
 $("sClear").onclick=()=>{slip.clear();render();renderSlip()};
 
-function schedule(){clearInterval(timer);timer=null;if(S.refresh>0)timer=setInterval(()=>demo?setBets(demoData()):loadLive(),S.refresh*1000)}
+// Atualização automática; com o app em segundo plano ela espera (a não ser que você permita), para não gastar à toa
+let missed=false;
+function schedule(){clearInterval(timer);timer=null;if(S.refresh>0)timer=setInterval(()=>{
+  if(demo){setBets(demoData());return}
+  if(document.hidden&&!S.bg){missed=true;return}
+  loadLive()},S.refresh*1000)}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)return;
+  if(missed&&!demo&&S.refresh>0){missed=false;loadLive()}
+  rebuildSoon();   // ao voltar ao app, refaz a tela (grátis) para atualizar quem está ao vivo
+});
 function startDemo(){demo=true;seenKeys=null;alertSeen=null;slip.clear();setBets(demoData());setStatus(true,"Modo demo: dados fictícios para testar o app");schedule()}
-$("btnStart").onclick=()=>{demo=false;seenKeys=null;alertSeen=null;slip.clear();renderSlip();loadLive();schedule()};
+$("btnStart").onclick=()=>{if(demo){demo=false;seenKeys=null;alertSeen=null;slip.clear();renderSlip();bets=[]}loadLive();schedule()};
+$("btnFree").onclick=freeRefresh;
 $("btnDemo").onclick=startDemo;
 $("btnTest").onclick=testConn;
 
@@ -877,7 +990,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 
 credInfo();
 // Abre já com algo na tela: dados reais se houver chave salva, senão demo
-if(S.apiKey){demo=false;loadLive();schedule()} else startDemo();
+// Ao abrir: mostra na hora as odds salvas (grátis) e depois atualiza só o que estiver velho
+if(S.apiKey){demo=false;rebuild();loadLive();schedule()} else startDemo();
 </script>
 </body>
 </html>
