@@ -183,6 +183,15 @@ select:disabled,input:disabled{opacity:.5}
 .acct b{color:var(--txt);font-variant-numeric:tabular-nums}
 .acct button{padding:5px 10px;font-size:12.5px;margin-left:auto}
 .acct .low{color:var(--low)}
+.acct.top{margin:12px 0 0}
+.welcome{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:grid;place-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.w-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;width:100%}
+.w-card h2{margin:0 0 8px;font-size:26px}
+.w-card p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.w-card a{color:var(--acc)}
+.w-err{color:var(--low);font-size:13.5px;font-weight:600;margin-top:10px}
+.acct .who{cursor:pointer;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
 .foot{font-size:12px;color:var(--mut);margin-top:24px;text-align:center}
 @media(max-width:600px){
   .summary{grid-template-columns:repeat(2,1fr)}
@@ -205,6 +214,7 @@ select:disabled,input:disabled{opacity:.5}
 </head>
 <body>
 <div class="wrap">
+<div class="acct top" id="acct" hidden></div>
 <header>
   <h1>⚽ Apostas <em>Gerais</em></h1>
   <button id="btnStart" class="pri" title="Busca odds novas na API (gasta créditos)">▶ Dados reais</button>
@@ -212,7 +222,6 @@ select:disabled,input:disabled{opacity:.5}
   <button id="btnDemo">Demo</button>
   <div class="status"><span id="dot" class="dot"></span><span id="statusTxt">Parado</span></div>
 </header>
-<div class="acct" id="acct" hidden></div>
 
 <div class="bad" id="credWarn" hidden><span id="credWarnTxt"></span><button id="btnEco2" type="button">Ligar modo econômico</button></div>
 
@@ -391,10 +400,29 @@ select:disabled,input:disabled{opacity:.5}
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.3</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.4</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
+
+<div class="welcome" id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <form class="w-card" id="wForm" novalidate>
+    <h2 id="wTitle">⚽ Bem-vindo ao Apostas Gerais</h2>
+    <p>Antes de começar, diga quem está usando. Assim o app mostra no topo quem é você e quanto da sua cota de créditos já foi gasta.</p>
+    <label for="wName">Seu nome ou e-mail</label>
+    <input id="wName" type="text" autocomplete="name" placeholder="ex.: Thales ou thales@gmail.com" required>
+    <label for="wKey" style="margin-top:12px">Chave da The Odds API <span style="font-weight:400">(opcional agora)</span></label>
+    <input id="wKey" type="password" autocomplete="off" placeholder="cole sua API key">
+    <div class="note">Não tem? Crie grátis em <a href="https://the-odds-api.com" target="_blank" rel="noopener">the-odds-api.com</a> (plano Starter: 500 créditos por mês). A chave fica salva só neste aparelho.</div>
+    <div class="w-err" id="wErr" hidden></div>
+    <div class="row-btns">
+      <button type="submit" class="pri" id="wGo">Entrar</button>
+      <button type="button" id="wDemo">Só ver a demonstração</button>
+      <button type="button" id="wCancel" hidden>Cancelar</button>
+    </div>
+  </form>
+</div>
+
 
 <div class="slip" id="slip" hidden>
   <div class="slip-in">
@@ -997,6 +1025,7 @@ function pendingRecs(){return Object.values(HIST).filter(r=>r.result==null)}
 // ---------- Conta: quem é o dono da chave e quanto já gastou ----------
 // A API não informa o e-mail da conta, só o saldo; o nome é digitado por cada pessoa e fica no aparelho.
 const keyId=()=>S.apiKey?S.apiKey.slice(-6):"";
+S.userName=store.get("userName","");
 let ACCT=store.get("acct",{}), sessionSpent=0;
 function acct(){const k=keyId(); if(!k)return null; return ACCT[k]||(ACCT[k]={label:"",remaining:S.remaining,used:null,at:null,day:"",today:0})}
 function saveAcct(){store.set("acct",ACCT)}
@@ -1009,15 +1038,20 @@ function onCredits(rem,used){
 }
 function renderAcct(){
   const el=$("acct"), a=acct();
-  if(!a||demo){el.hidden=true;return}
+  if(!S.userName&&!a){el.hidden=true;return}
   el.hidden=false;
+  if(!a){   // sem chave: só o nome e o caminho para configurar
+    el.innerHTML=`<span>👤 <b class="who" id="accWho" title="Trocar usuário">${esc(S.userName)}</b> · sem chave da API (modo demo)</span>
+      <button type="button" id="btnCred">Colocar minha chave</button>`;
+    $("accWho").onclick=showWelcome; $("btnCred").onclick=showWelcome; return;
+  }
   const total=a.remaining!=null&&a.used!=null?a.remaining+a.used:null;
   const low=a.remaining!=null&&a.remaining<60;
-  el.innerHTML=`<span>👤 <b>${esc(a.label||"Sem nome")}</b> · chave ••••${esc(keyId().slice(-4))}</span>
+  el.innerHTML=`<span>👤 <b class="who" id="accWho" title="Trocar usuário">${esc(a.label||S.userName||"Sem nome")}</b> · chave ••••${esc(keyId().slice(-4))}${demo?" · demo":""}</span>
     <span>🎟 ${a.remaining!=null?`<b class="${low?"low":""}">${a.remaining}</b> restantes${total?` de ${total}`:""}${a.used!=null?` · ${a.used} usados no mês`:""}`:"saldo ainda não consultado"}</span>
     <span>Gasto hoje: <b>${a.today}</b> · nesta sessão: <b>${sessionSpent}</b>${a.at?` · saldo de ${new Date(a.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`:""}</span>
     <button type="button" id="btnCred" title="Consulta o saldo sem gastar créditos">↻ Ver saldo (grátis)</button>`;
-  $("btnCred").onclick=checkCredits;
+  $("btnCred").onclick=checkCredits; $("accWho").onclick=showWelcome;
   if(!a.label && !$("cfgBox").open) el.querySelector("span").title="Escreva seu nome ou e-mail em Configurações";
 }
 async function checkCredits(){
@@ -1461,14 +1495,45 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 applyEcoUI();
 credInfo();
 // Ao abrir: mostra na hora as odds salvas (grátis). Fora do modo econômico, depois atualiza o que estiver velho.
+function boot(){
 if(S.apiKey){
-  demo=false;
+  demo=false; silentBalance();
   const n=rebuild();
   if(S.eco){
     renderEcoBar();
     setStatus(false,lastLoadAt?`Modo econômico: ${n?"mostrando":"sem jogos nas"} odds salvas (${fmtAgo(lastLoadAt)}). Nada foi gasto.`:"Modo econômico: nada carregado. Atualize uma liga pelos botões 🔄.");
   } else { loadLive(); schedule(); }
 } else startDemo();
+renderAcct();
+}
+// ---------- Tela de boas-vindas: nome de quem usa (e a chave) ----------
+function showWelcome(){
+  $("wName").value=S.userName||acct()?.label||"";
+  $("wKey").value=S.apiKey||"";
+  $("wErr").hidden=true;
+  $("wCancel").hidden=!S.userName;   // trocar de usuário: dá para desistir
+  $("welcome").hidden=false;
+  setTimeout(()=>$("wName").focus(),50);
+}
+function finishWelcome(withKey){
+  const name=$("wName").value.trim(), key=$("wKey").value.trim();
+  const err=t=>{$("wErr").textContent=t;$("wErr").hidden=false};
+  if(name.length<2){err("Escreva seu nome ou e-mail para continuar.");$("wName").focus();return}
+  if(withKey&&key&&key.length<10){err("Essa chave parece incompleta. Confira e cole de novo.");$("wKey").focus();return}
+  S.userName=name; store.set("userName",name);
+  if(withKey&&key&&key!==S.apiKey){ S.apiKey=key; store.set("apiKey",key); $("apiKey").value=key; S.remaining=acct()?.remaining??null; }
+  const a=acct(); if(a){a.label=name;saveAcct()}
+  $("keyLabel").value=a?.label||"";
+  $("welcome").hidden=true;
+  if(withKey&&S.apiKey) boot(); else { startDemo(); renderAcct(); }
+}
+$("wForm").addEventListener("submit",e=>{e.preventDefault();finishWelcome(true)});
+$("wDemo").onclick=()=>finishWelcome(false);
+$("wCancel").onclick=()=>{$("welcome").hidden=true};
+// Saldo de créditos assim que o app abre (consulta grátis)
+async function silentBalance(){ if(!S.apiKey)return; try{ await api("sports",{}) }catch{} renderAcct() }
+if(!S.userName && acct()?.label){ S.userName=acct().label; store.set("userName",S.userName) }
+if(S.userName) boot(); else showWelcome();
 </script>
 </body>
 </html>
