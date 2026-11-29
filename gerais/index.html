@@ -400,7 +400,7 @@ select:disabled,input:disabled{opacity:.5}
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.4</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.5</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -1490,7 +1490,16 @@ $("btnDemo").onclick=startDemo;
 $("btnTest").onclick=testConn;
 
 // App instalável (tela inicial) e notificações no celular
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+// Ao abrir, procura versão nova do app; se achar, recarrega sozinho uma vez
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  const hadSW=!!navigator.serviceWorker.controller; let reloaded=false;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadSW||reloaded)return; reloaded=true;
+    if($("welcome")&&!$("welcome").hidden)return;   // não interrompe quem está preenchendo a tela inicial
+    location.reload();
+  });
+}
 
 applyEcoUI();
 credInfo();

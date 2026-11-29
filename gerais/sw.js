@@ -1,6 +1,6 @@
 // Service worker: permite instalar o app na tela inicial, abrir sem internet e mostrar notificações.
 // Nunca guarda as chamadas da API de odds, só os arquivos do próprio app.
-const CACHE = "gerais-v1-4";
+const CACHE = "gerais-v1-5";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -20,8 +20,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // cache:"no-cache" faz o navegador sempre perguntar ao GitHub se há versão nova (ignora a cópia de 10 min)
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" })
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request))
   );
