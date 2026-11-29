@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Apostas Inteligentes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0d1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apostas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -14,7 +20,9 @@
   --acc:#2fd47a;--acc-ink:#04220f;--hi:#f2c94c;
   --good:#2fd47a;--ok:#9bd44a;--mid:#f0a830;--low:#e5534b;
   --fav-bg:#173250;--fav-fg:#b9d9ff;--over-bg:#4a2410;--over-fg:#ffd0a8;--combo-bg:#3c1f52;--combo-fg:#e6ccff;
+  --x-bg:#123c3c;--x-fg:#aeeeee;
   --val-bg:#123d26;--val-fg:#a8f0c6;--warn-bg:#2e2610;--warn-line:#5c4a18;--warn-fg:#f4dd9c;
+  --bad-bg:#3a1412;--bad-line:#6e2522;--bad-fg:#ffc9c4;
   --f-disp:"Barlow Condensed",Impact,"Arial Narrow",sans-serif;
   --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -24,41 +32,53 @@
   --acc:#13924d;--acc-ink:#ffffff;--hi:#a87400;
   --good:#13924d;--ok:#5e9a16;--mid:#c27a00;--low:#c8362f;
   --fav-bg:#dbeaff;--fav-fg:#123d73;--over-bg:#ffe6d3;--over-fg:#7a3208;--combo-bg:#efe0ff;--combo-fg:#4f1f7a;
+  --x-bg:#d7f3f3;--x-fg:#0d5252;
   --val-bg:#d6f5e3;--val-fg:#0c5a2e;--warn-bg:#fff6dc;--warn-line:#ecd28c;--warn-fg:#5e4500;
+  --bad-bg:#ffe3e0;--bad-line:#f1b2ab;--bad-fg:#7a1d16;
   color-scheme:light;}}
 :root[data-theme="light"]{
   --bg:#eef3f0;--card:#ffffff;--card2:#f3f7f5;--line:#d3e0d9;--txt:#10201a;--mut:#5b7268;
   --acc:#13924d;--acc-ink:#ffffff;--hi:#a87400;
   --good:#13924d;--ok:#5e9a16;--mid:#c27a00;--low:#c8362f;
   --fav-bg:#dbeaff;--fav-fg:#123d73;--over-bg:#ffe6d3;--over-fg:#7a3208;--combo-bg:#efe0ff;--combo-fg:#4f1f7a;
+  --x-bg:#d7f3f3;--x-fg:#0d5252;
   --val-bg:#d6f5e3;--val-fg:#0c5a2e;--warn-bg:#fff6dc;--warn-line:#ecd28c;--warn-fg:#5e4500;
+  --bad-bg:#ffe3e0;--bad-line:#f1b2ab;--bad-fg:#7a1d16;
   color-scheme:light;}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 var(--f-body);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 120px}
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 150px}
 .wrap{max-width:1040px;margin:0 auto}
 header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-block:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
 h1{font:800 30px/1 var(--f-disp);letter-spacing:.5px;text-transform:uppercase;margin:0;flex:1;min-width:200px}
 h1 em{font-style:normal;color:var(--acc)}
+h2{font:700 22px/1.1 var(--f-disp);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px}
 .status{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;width:100%;order:3}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
 .dot.on{background:var(--acc);box-shadow:0 0 8px var(--acc)}
 button{font:600 14px var(--f-body);border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--txt)}
 button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button.danger{border-color:var(--low);color:var(--low)}
 button:focus-visible,.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 input,select{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;width:100%}
 input[type=range]{padding:0;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc)}
 label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
 details.cfg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
 details.cfg summary{cursor:pointer;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
-.leagues{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sec-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);cursor:pointer;user-select:none}
 .chip.sel{background:var(--val-bg);border-color:var(--acc);color:var(--val-fg)}
 .check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)}
 .check input{width:auto}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+.cred{font-size:13px;margin-top:10px;padding:8px 10px;background:var(--card2);border-radius:8px}
 .warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-fg);padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px}
+.bad{background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-fg);padding:10px 14px;border-radius:10px;font-size:13.5px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bad span{flex:1;min-width:200px}
 .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .kpi b{font:700 26px/1.1 var(--f-disp);display:block;font-variant-numeric:tabular-nums}
@@ -78,8 +98,10 @@ details.cfg summary{cursor:pointer;font-weight:600}
 .pick{margin-top:6px;font-size:14px}
 .tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:4px;vertical-align:middle;letter-spacing:.4px}
 .t-fav{background:var(--fav-bg);color:var(--fav-fg)}.t-over{background:var(--over-bg);color:var(--over-fg)}
-.t-combo{background:var(--combo-bg);color:var(--combo-fg)}.t-val{background:var(--val-bg);color:var(--val-fg)}
+.t-combo{background:var(--combo-bg);color:var(--combo-fg)}.t-x{background:var(--x-bg);color:var(--x-fg)}
+.t-val{background:var(--val-bg);color:var(--val-fg)}
 .t-live{background:var(--low);color:#fff}.t-new{background:var(--hi);color:var(--bg)}
+.t-model{background:transparent;border:1px solid var(--line);color:var(--mut)}
 @media (prefers-reduced-motion:no-preference){.t-live{animation:pulse 1.4s infinite}}
 @keyframes pulse{50%{opacity:.55}}
 .odds{text-align:right;white-space:nowrap}
@@ -89,6 +111,23 @@ details.cfg summary{cursor:pointer;font-weight:600}
 .add{width:40px;height:40px;padding:0;font-size:20px;border-radius:50%}
 .add.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .empty{padding:30px;text-align:center;color:var(--mut);background:var(--card);border-radius:12px}
+/* histórico */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.cal{position:relative;height:10px;background:var(--card2);border-radius:5px;min-width:110px}
+.cal i{position:absolute;top:0;bottom:0;left:0;border-radius:5px;background:var(--acc);opacity:.8}
+.cal u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--txt)}
+.pos{color:var(--good);font-weight:700}.neg{color:var(--low);font-weight:700}
+.hist-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.hist-row:last-child{border-bottom:0}
+.hist-row .r{font:800 16px var(--f-disp);width:26px;text-align:center}
+.hist-row .d{flex:1;min-width:0;overflow-wrap:anywhere}
+.hist-row .p{color:var(--mut);white-space:nowrap}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* bilhete */
 .slip{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--acc);
   padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
 .slip-in{max-width:1040px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -97,22 +136,26 @@ details.cfg summary{cursor:pointer;font-weight:600}
 .slip .nums div{font-size:12px;color:var(--mut)}
 .slip .nums b{display:block;font:700 22px var(--f-disp);color:var(--txt);font-variant-numeric:tabular-nums}
 .slip .stake{width:110px}
+.slip .stake-box{display:flex;gap:8px;align-items:center}
+.slip .stake-box label{margin:0;white-space:nowrap}
+.slip-warn{width:100%;font-size:12.5px;color:var(--low);font-weight:600}
 .slip-items{width:100%;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--txt);color:var(--bg);
+  padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:9;max-width:min(92vw,520px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .foot{font-size:12px;color:var(--mut);margin-top:24px;text-align:center}
 @media(max-width:600px){
   .summary{grid-template-columns:repeat(2,1fr)}
   .bet{grid-template-columns:52px minmax(0,1fr) 40px;gap:10px}
   .ring{width:52px;height:52px}.ring span{font-size:17px}
   .odds{grid-column:2;grid-row:2;text-align:left;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .add{grid-column:3;grid-row:1}
   .odds small:last-child{display:none}
+  .add{grid-column:3;grid-row:1}
   .slip-in{gap:8px}
   .slip h3{display:none}
   .slip .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;flex:none}
   .slip .nums div{font-size:10.5px;line-height:1.2}
   .slip .nums b{font-size:19px}
-  .slip .stake-box{display:flex;gap:8px;align-items:center;flex:1}
-  .slip .stake-box label{margin:0;white-space:nowrap}
+  .slip .stake-box{flex:1}
   .slip-items{font-size:11.5px;max-height:3em;overflow:auto}
 }
 </style>
@@ -126,8 +169,11 @@ details.cfg summary{cursor:pointer;font-weight:600}
   <div class="status"><span id="dot" class="dot"></span><span id="statusTxt">Parado</span></div>
 </header>
 
+<div class="bad" id="credWarn" hidden><span id="credWarnTxt"></span><button id="btnEco2" type="button">Ativar modo econômico</button></div>
+
 <details class="cfg" id="cfgBox">
   <summary>⚙️ Configurações</summary>
+
   <div class="grid">
     <div>
       <label for="apiKey">Chave da The Odds API (grátis em the-odds-api.com)</label>
@@ -147,16 +193,6 @@ details.cfg summary{cursor:pointer;font-weight:600}
       <input id="minProb" type="range" min="40" max="90" step="1">
     </div>
     <div>
-      <label for="refresh">Atualizar a cada</label>
-      <select id="refresh">
-        <option value="60">1 minuto</option>
-        <option value="180">3 minutos</option>
-        <option value="300">5 minutos</option>
-        <option value="600">10 minutos</option>
-        <option value="0">Só manual</option>
-      </select>
-    </div>
-    <div>
       <label for="window">Janela de jogos</label>
       <select id="window">
         <option value="6">Ao vivo + próximas 6h</option>
@@ -164,10 +200,58 @@ details.cfg summary{cursor:pointer;font-weight:600}
         <option value="72">Ao vivo + próximos 3 dias</option>
       </select>
     </div>
+  </div>
+
+  <div class="sec-title">Ligas</div>
+  <div class="chips" id="leagues"></div>
+
+  <div class="sec-title">Mercados que entram no Top geral</div>
+  <div class="chips" id="markets"></div>
+  <div class="note">+1.5 gols, dupla chance e ambas marcam também aparecem sempre na aba “Mais mercados”. Eles não gastam créditos extras: são calculados a partir das odds que o app já busca.</div>
+
+  <div class="sec-title">Créditos da API</div>
+  <div class="grid">
+    <div>
+      <label for="refresh">Atualizar a cada</label>
+      <select id="refresh">
+        <option value="60">1 minuto</option>
+        <option value="180">3 minutos</option>
+        <option value="300">5 minutos</option>
+        <option value="600">10 minutos</option>
+        <option value="1800">30 minutos</option>
+        <option value="0">Só manual</option>
+      </select>
+    </div>
     <div>
       <label>&nbsp;</label>
-      <label class="check"><input id="scores" type="checkbox"> Mostrar placar ao vivo (gasta +2 créditos por liga)</label>
+      <label class="check"><input id="scores" type="checkbox"> Placar ao vivo e conferência automática de resultados</label>
     </div>
+    <div>
+      <label>&nbsp;</label>
+      <button id="btnEco" type="button">💡 Modo econômico</button>
+    </div>
+  </div>
+  <div class="cred" id="credInfo"></div>
+
+  <div class="sec-title">Alertas</div>
+  <div class="grid">
+    <div>
+      <label>&nbsp;</label>
+      <label class="check"><input id="alertOn" type="checkbox"> Avisar quando surgir aposta nova</label>
+    </div>
+    <div>
+      <label for="alertProb">Avisar a partir de: <b id="alertProbVal"></b></label>
+      <input id="alertProb" type="range" min="55" max="95" step="1">
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <button id="btnTestAlert" type="button">🔔 Testar alerta</button>
+    </div>
+  </div>
+  <div class="note">O aviso aparece enquanto o app estiver aberto, mesmo em outra aba. No iPhone, as notificações só funcionam com o app adicionado à tela inicial.</div>
+
+  <div class="sec-title">Conexão</div>
+  <div class="grid">
     <div>
       <label for="conn">Conexão com a API</label>
       <select id="conn">
@@ -185,20 +269,15 @@ details.cfg summary{cursor:pointer;font-weight:600}
       <button id="btnTest" type="button">🔌 Testar conexão</button>
     </div>
   </div>
-  <div style="margin-top:12px">
-    <label>Ligas (cada liga gasta créditos da API a cada atualização)</label>
-    <div class="leagues" id="leagues"></div>
-  </div>
-  <div class="status" id="quota" style="margin-top:10px"></div>
 </details>
 
-<div class="warn" id="warnBox">📊 A probabilidade vem do <b>consenso das casas</b>, sem a margem delas. O combo usa um modelo de Poisson. Nenhuma aposta é certa: aposte só o que pode perder. +18.</div>
+<div class="warn">📊 A probabilidade vem do <b>consenso das casas</b>, sem a margem delas. Apostas marcadas como <b>modelo</b> são calculadas por Poisson a partir dessas odds. Nenhuma aposta é certa: aposte só o que pode perder. +18.</div>
 
 <div class="summary">
   <div class="kpi"><b id="kGames">0</b><span>jogos analisados</span></div>
   <div class="kpi"><b id="kLive">0</b><span>ao vivo</span></div>
   <div class="kpi"><b id="kTop">–</b><span>maior probabilidade</span></div>
-  <div class="kpi"><b id="kVal">0</b><span>com valor (EV+)</span></div>
+  <div class="kpi"><b id="kHit">–</b><span>acerto no histórico</span></div>
 </div>
 
 <div class="tabs" id="tabs" role="tablist">
@@ -206,12 +285,16 @@ details.cfg summary{cursor:pointer;font-weight:600}
   <div class="tab" data-f="fav" tabindex="0">⭐ Favoritos</div>
   <div class="tab" data-f="over" tabindex="0">🔥 +2.5 gols</div>
   <div class="tab" data-f="combo" tabindex="0">💎 Favorito + Over</div>
+  <div class="tab" data-f="more" tabindex="0">➕ Mais mercados</div>
   <div class="tab" data-f="live" tabindex="0">🔴 Ao vivo</div>
   <div class="tab" data-f="value" tabindex="0">💰 Com valor</div>
+  <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4</div>
 </div>
+
+<div class="toast" id="toast" hidden></div>
 
 <div class="slip" id="slip" hidden>
   <div class="slip-in">
@@ -224,6 +307,7 @@ details.cfg summary{cursor:pointer;font-weight:600}
     </div>
     <div class="stake-box"><label for="stake">Valor (R$)</label><input id="stake" class="stake" type="number" min="1" value="10"></div>
     <button id="sClear">Limpar</button>
+    <div class="slip-warn" id="sWarn" hidden></div>
     <div class="slip-items" id="sItems"></div>
   </div>
 </div>
@@ -239,6 +323,10 @@ const LEAGUES = {
   soccer_argentina_primera_division:"Argentina", soccer_usa_mls:"MLS"
 };
 const DEFAULT_LEAGUES = ["soccer_brazil_campeonato","soccer_epl","soccer_spain_la_liga","soccer_uefa_champs_league"];
+const MKT = {fav:"Favorito vence", over:"+2.5 gols", combo:"Favorito + Over 2.5", over15:"+1.5 gols", dc:"Dupla chance", btts:"Ambas marcam"};
+const EXTRA = ["over15","dc","btts"];
+const TAG = {fav:'<span class="tag t-fav">FAVORITO</span>',over:'<span class="tag t-over">+2.5 GOLS</span>',combo:'<span class="tag t-combo">COMBO</span>',
+  over15:'<span class="tag t-x">+1.5 GOLS</span>',dc:'<span class="tag t-x">DUPLA CHANCE</span>',btts:'<span class="tag t-x">AMBAS MARCAM</span>'};
 
 // ---------- Configurações salvas no navegador ----------
 const store = {
@@ -247,33 +335,52 @@ const store = {
 };
 const S = {
   apiKey: store.get("apiKey",""), region: store.get("region","eu"), minProb: store.get("minProb",60),
-  refresh: store.get("refresh",180), window: store.get("window",24),
+  refresh: store.get("refresh",600), window: store.get("window",24),
   leagues: store.get("leagues",DEFAULT_LEAGUES), scores: store.get("scores",false),
-  conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url=")
-};const $ = id => document.getElementById(id);
+  markets: store.get("markets",["fav","over","combo"]),
+  conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url="),
+  alertOn: store.get("alertOn",false), alertProb: store.get("alertProb",75),
+  remaining: store.get("remaining",null)
+};
+let HIST = store.get("hist",{});
+const saveHist=()=>store.set("hist",HIST);
+const $ = id => document.getElementById(id);
+
 $("apiKey").value=S.apiKey; $("region").value=S.region; $("minProb").value=S.minProb;
 $("refresh").value=S.refresh; $("window").value=S.window; $("scores").checked=S.scores;
-$("minProbVal").textContent=S.minProb+"%";
-$("conn").value=S.conn; $("proxy").value=S.proxy;
-$("conn").onchange=e=>{S.conn=e.target.value;store.set("conn",S.conn)};
-$("proxy").onchange=e=>{S.proxy=e.target.value.trim();store.set("proxy",S.proxy)};
+$("conn").value=S.conn; $("proxy").value=S.proxy; $("alertOn").checked=S.alertOn; $("alertProb").value=S.alertProb;
+$("minProbVal").textContent=S.minProb+"%"; $("alertProbVal").textContent=S.alertProb+"%";
 
-for(const [k,name] of Object.entries(LEAGUES)){
-  const c=document.createElement("div"); c.className="chip"+(S.leagues.includes(k)?" sel":""); c.textContent=name;
-  c.dataset.k=k; c.tabIndex=0;
-  c.onclick=()=>{c.classList.toggle("sel"); S.leagues=[...document.querySelectorAll("#leagues .chip.sel")].map(x=>x.dataset.k); store.set("leagues",S.leagues)};
-  c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();c.click()}};
-  $("leagues").appendChild(c);
+function chipGroup(el, items, selected, onChange){
+  for(const [k,name] of Object.entries(items)){
+    const c=document.createElement("div"); c.className="chip"+(selected.includes(k)?" sel":""); c.textContent=name;
+    c.dataset.k=k; c.tabIndex=0;
+    c.onclick=()=>{c.classList.toggle("sel"); onChange([...el.querySelectorAll(".chip.sel")].map(x=>x.dataset.k))};
+    c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();c.click()}};
+    el.appendChild(c);
+  }
 }
-["apiKey","region","refresh","window"].forEach(id=>$(id).onchange=e=>{
-  S[id]= id==="refresh"||id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
-  if(id==="refresh" && timer) schedule();
-});
-$("scores").onchange=e=>{S.scores=e.target.checked;store.set("scores",S.scores)};
-$("minProb").oninput=e=>{S.minProb=+e.target.value;$("minProbVal").textContent=S.minProb+"%";store.set("minProb",S.minProb);render()};
+chipGroup($("leagues"),LEAGUES,S.leagues,v=>{S.leagues=v;store.set("leagues",v);credInfo()});
+chipGroup($("markets"),MKT,S.markets,v=>{S.markets=v;store.set("markets",v);render()});
 
-let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set();
-const slip=new Map(); // chave da aposta -> aposta
+["apiKey","region","window","conn","proxy"].forEach(id=>$(id).onchange=e=>{
+  S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
+});
+$("refresh").onchange=e=>{S.refresh=+e.target.value;store.set("refresh",S.refresh);credInfo();if(timer)schedule()};
+$("scores").onchange=e=>{S.scores=e.target.checked;store.set("scores",S.scores);credInfo()};
+$("minProb").oninput=e=>{S.minProb=+e.target.value;$("minProbVal").textContent=S.minProb+"%";store.set("minProb",S.minProb);render()};
+$("alertProb").oninput=e=>{S.alertProb=+e.target.value;$("alertProbVal").textContent=S.alertProb+"%";store.set("alertProb",S.alertProb)};
+$("alertOn").onchange=async e=>{
+  S.alertOn=e.target.checked; store.set("alertOn",S.alertOn);
+  if(S.alertOn && "Notification" in window && Notification.permission==="default"){
+    try{ await Notification.requestPermission() }catch{}
+  }
+  if(S.alertOn && (!("Notification" in window) || Notification.permission!=="granted"))
+    toast("Notificações bloqueadas neste navegador. Você vai receber o aviso na tela e um som.");
+};
+
+let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set(), alertSeen=null, demoHist=null, lastVia="";
+const slip=new Map();
 $("tabs").onclick=e=>{const t=e.target.closest(".tab");if(!t)return;filter=t.dataset.f;
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("sel",x===t));render()};
 $("tabs").onkeydown=e=>{if(e.key==="Enter"&&e.target.classList.contains("tab"))e.target.click()};
@@ -284,30 +391,31 @@ function fair(outcomes){ const inv=outcomes.map(o=>1/o.price), s=inv.reduce((a,b
 
 const fact=[1,1,2,6,24,120,720,5040,40320,362880,3628800];
 const pois=(k,l)=>Math.exp(-l)*Math.pow(l,k)/fact[k];
-// Matriz de placares (0..10 gols) para gols esperados lh (casa) e la (fora)
-function scoreProbs(lh,la){
+// Probabilidades do placar final, dados os gols ainda esperados (lh, la) e o placar atual (sh, sa)
+function scoreProbs(lh,la,sh=0,sa=0){
   const ph=[],pa=[]; for(let k=0;k<=10;k++){ph.push(pois(k,lh));pa.push(pois(k,la));}
-  let home=0,draw=0,away=0,over=0,homeOver=0,awayOver=0;
+  let home=0,draw=0,away=0,o25=0,o15=0,btts=0,homeO25=0,awayO25=0;
   for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){
-    const p=ph[i]*pa[j], o=i+j>2;
-    if(i>j){home+=p;if(o)homeOver+=p}else if(i<j){away+=p;if(o)awayOver+=p}else draw+=p;
-    if(o)over+=p;
+    const p=ph[i]*pa[j], H=sh+i, A=sa+j, T=H+A;
+    if(H>A){home+=p;if(T>2)homeO25+=p}else if(H<A){away+=p;if(T>2)awayO25+=p}else draw+=p;
+    if(T>2)o25+=p; if(T>1)o15+=p; if(H>0&&A>0)btts+=p;
   }
-  return {home,draw,away,over,homeOver,awayOver};
+  return {home,draw,away,o25,o15,btts,homeO25,awayO25};
 }
 // Ajusta os gols esperados de cada time para bater com o mercado (1X2 + Over 2.5)
-function fitPoisson(pH,pD,pA,pOver){
+function fitPoisson(pH,pD,pA,pO,sh=0,sa=0){
   let best=null;
-  const err=(lh,la)=>{const r=scoreProbs(lh,la);return {e:(r.home-pH)**2+(r.draw-pD)**2+(r.away-pA)**2+2*(r.over-pOver)**2,r}};
-  for(let lh=0.2;lh<=4;lh+=0.1)for(let la=0.2;la<=4;la+=0.1){const x=err(lh,la);if(!best||x.e<best.e)best={...x,lh,la}}
+  const err=(lh,la)=>{const r=scoreProbs(lh,la,sh,sa);return {e:(r.home-pH)**2+(r.draw-pD)**2+(r.away-pA)**2+2*(r.o25-pO)**2,r}};
+  for(let lh=0.05;lh<=4;lh+=0.1)for(let la=0.05;la<=4;la+=0.1){const x=err(lh,la);if(!best||x.e<best.e)best={...x,lh,la}}
   const b0=best;
   for(let lh=b0.lh-0.1;lh<=b0.lh+0.1;lh+=0.02)for(let la=b0.la-0.1;la<=b0.la+0.1;la+=0.02){
-    if(lh<=0.05||la<=0.05)continue;const x=err(lh,la);if(x.e<best.e)best={...x,lh,la}}
+    if(lh<=0.01||la<=0.01)continue;const x=err(lh,la);if(x.e<best.e)best={...x,lh,la}}
   return best;
 }
+function liveMinute(start){let m=(Date.now()-start)/60000; if(m>45&&m<60)return "intervalo"; if(m>=60)m-=15; return Math.min(90,Math.max(1,Math.round(m)))+"'"}
 
 // ---------- Análise de cada jogo ----------
-function analyze(ev, leagueName){
+function analyze(ev, leagueName, sport){
   const now=Date.now(), start=new Date(ev.commence_time).getTime(), live=start<=now;
   const h2h={home:[],draw:[],away:[]}, best={home:0,draw:0,away:0,over:0}, bestBook={}, overP=[];
   for(const bk of ev.bookmakers||[]){
@@ -325,48 +433,83 @@ function analyze(ev, leagueName){
   }
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const pH=avg(h2h.home),pD=avg(h2h.draw),pA=avg(h2h.away),pO=avg(overP);
-  const base={id:ev.id,league:leagueName,home:ev.home_team,away:ev.away_team,start,live,
-    books:(ev.bookmakers||[]).length,score:ev.score||null};
+  const hasScore=ev.sh!=null&&ev.sa!=null;
+  const base={id:ev.id,sport,league:leagueName,home:ev.home_team,away:ev.away_team,start,live,
+    books:(ev.bookmakers||[]).length,score:hasScore?`${ev.sh}–${ev.sa}`:null,minute:live?liveMinute(start):null};
   const out=[];
-  if(pH!=null){
-    const favHome=pH>=pA, favP=favHome?pH:pA, favName=favHome?ev.home_team:ev.away_team, k=favHome?"home":"away";
-    out.push({...base,type:"fav",label:`Vitória do ${favName}`,prob:favP,odd:best[k],book:bestBook[k],fairOdd:1/favP});
-    // Combo só para jogos que ainda não começaram (no ao vivo o placar atual muda o modelo)
-    if(pO!=null && !live){
-      const fit=fitPoisson(pH,pD,pA,pO), pc=favHome?fit.r.homeOver:fit.r.awayOver;
-      out.push({...base,type:"combo",label:`${favName} vence + Over 2.5`,prob:pc,odd:null,fairOdd:1/pc,
-        xg:`gols esperados ${fit.lh.toFixed(1)} × ${fit.la.toFixed(1)}`});
-    }
+  const push=(type,side,label,prob,odd,book,src,note)=>{
+    if(prob==null||prob>0.995||prob<0.01)return;
+    out.push({...base,type,side,label,prob,odd:odd||null,book:book||null,fairOdd:1/prob,src,note:note||"",key:ev.id+"|"+type});
+  };
+  if(pO!=null) push("over",null,"Mais de 2.5 gols",pO,best.over,bestBook.over,"mercado");
+  if(pH==null) return out;
+  const favHome=pH>=pA, side=favHome?"home":"away", favName=favHome?ev.home_team:ev.away_team, pFav=favHome?pH:pA;
+  push("fav",side,`Vitória do ${favName}`,pFav,best[side],bestBook[side],"mercado");
+  push("dc",side,`${favName} ou empate`,pFav+pD,null,null,"mercado");
+  // Modelo de Poisson: antes do jogo, ou ao vivo quando o placar é conhecido
+  let fit=null, note="";
+  if(pO!=null && !live){ fit=fitPoisson(pH,pD,pA,pO); note=`gols esperados ${fit.lh.toFixed(1)} × ${fit.la.toFixed(1)}`; }
+  else if(pO!=null && live && hasScore){ fit=fitPoisson(pH,pD,pA,pO,ev.sh,ev.sa); note=`modelo ao vivo · gols que ainda faltam ${fit.lh.toFixed(1)} × ${fit.la.toFixed(1)}`; }
+  if(fit){
+    const r=fit.r;
+    push("combo",side,`${favName} vence + Over 2.5`,favHome?r.homeO25:r.awayO25,null,null,"modelo",note);
+    push("over15",null,"Mais de 1.5 gols",r.o15,null,null,"modelo",note);
+    push("btts",null,"Ambas marcam",r.btts,null,null,"modelo",note);
   }
-  if(pO!=null) out.push({...base,type:"over",label:"Mais de 2.5 gols",prob:pO,odd:best.over,book:bestBook.over,fairOdd:1/pO});
-  out.forEach(b=>b.key=b.id+"|"+b.type);
   return out;
 }
 
-// ---------- Busca de dados ----------
-let lastVia="";
-async function testConn(){
-  if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key antes de testar.");return}
-  setStatus(true,"Testando conexão…");
-  try{const sp=await api("sports",{});const n=sp.filter(s=>s.group==="Soccer").length;
-    setStatus(true,`✅ Conexão OK (${lastVia}). ${n} campeonatos de futebol disponíveis. Clique em Dados reais.`)}
-  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão: este navegador ou link bloqueou a API e o proxy também falhou.":"❌ "+e.message)}
-}
+// ---------- API ----------
 async function api(path, params){
   const u=new URL("https://api.the-odds-api.com/v4/"+path);
   u.searchParams.set("apiKey",S.apiKey); for(const k in params)u.searchParams.set(k,params[k]);
   let r=null;
-  const viaProxy=()=>fetch(S.proxy+encodeURIComponent(u.toString()));
-  if(S.conn!=="proxy"){ try{ r=await fetch(u) }catch{} }
-  if(!r && S.conn!=="direct" && S.proxy){ try{ r=await viaProxy(); lastVia="proxy" }catch{} }
-  else if(r) lastVia="direta";
+  if(S.conn!=="proxy"){ try{ r=await fetch(u); lastVia="direta" }catch{} }
+  if(!r && S.conn!=="direct" && S.proxy){ try{ r=await fetch(S.proxy+encodeURIComponent(u.toString())); lastVia="proxy" }catch{} }
   if(!r) throw new Error("BLOQUEADO");
-  const rem=r.headers.get("x-requests-remaining"), used=r.headers.get("x-requests-used");
-  if(rem) $("quota").textContent=`Créditos da API: ${rem} restantes · ${used} usados`;
+  const rem=r.headers.get("x-requests-remaining");
+  if(rem!=null && rem!==""){ S.remaining=Math.floor(+rem); store.set("remaining",S.remaining); credInfo(); }
   if(r.status===401) throw new Error("API key inválida. Confira a chave nas configurações.");
   if(r.status===429) throw new Error("Créditos da API esgotados ou muitas requisições seguidas.");
   if(!r.ok){const t=await r.text();throw new Error(`${r.status}: ${t.slice(0,140)}`)}
   return r.json();
+}
+async function testConn(){
+  if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key antes de testar.");return}
+  setStatus(true,"Testando conexão…");
+  try{const sp=await api("sports",{});const n=sp.filter(s=>s.group==="Soccer").length;
+    setStatus(true,`✅ Conexão OK (${lastVia}). ${n} campeonatos de futebol disponíveis. Este teste não gasta créditos.`)}
+  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão: este navegador ou link bloqueou a API e o proxy também falhou.":"❌ "+e.message)}
+}
+// Lê os placares e resolve o histórico
+function parseScores(list){
+  const map=new Map();
+  for(const s of list){
+    if(!s.scores)continue;
+    const g=n=>{const x=s.scores.find(y=>y.name===n);return x?parseInt(x.score,10):NaN};
+    const h=g(s.home_team), a=g(s.away_team);
+    if(isNaN(h)||isNaN(a))continue;
+    map.set(s.id,{h,a,completed:!!s.completed});
+  }
+  return map;
+}
+function wins(rec,h,a){
+  const T=h+a, favW=rec.side==="home"?h>a:a>h;
+  switch(rec.type){
+    case "fav":return favW; case "over":return T>2; case "combo":return favW&&T>2;
+    case "over15":return T>1; case "dc":return rec.side==="home"?h>=a:a>=h; case "btts":return h>0&&a>0;
+  }
+  return false;
+}
+function resolveHist(scoreMap){
+  let n=0;
+  for(const rec of Object.values(HIST)){
+    if(rec.result!=null)continue;
+    const s=scoreMap.get(rec.id);
+    if(s&&s.completed){rec.final=`${s.h}–${s.a}`;rec.result=wins(rec,s.h,s.a)?"win":"loss";n++}
+  }
+  if(n)saveHist();
+  return n;
 }
 async function loadLive(){
   if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key nas configurações para ver dados reais.");return}
@@ -377,23 +520,196 @@ async function loadLive(){
     try{
       const evs=(await api(`sports/${lk}/odds`,{regions:S.region,markets:"h2h,totals",oddsFormat:"decimal"}))
         .filter(ev=>new Date(ev.commence_time).getTime()<=until);
-      if(S.scores && evs.some(ev=>new Date(ev.commence_time).getTime()<=Date.now())){
+      const hasLive=evs.some(ev=>new Date(ev.commence_time).getTime()<=Date.now());
+      const hasPending=Object.values(HIST).some(r=>r.sport===lk&&r.result==null&&r.start<Date.now()-110*60e3);
+      if(S.scores && (hasLive||hasPending)){
         try{
-          const sc=await api(`sports/${lk}/scores`,{daysFrom:1});
-          const map=new Map(sc.filter(s=>s.scores).map(s=>[s.id,s]));
-          evs.forEach(ev=>{const s=map.get(ev.id);if(s){const g=n=>s.scores.find(x=>x.name===n)?.score??"?";ev.score=`${g(ev.home_team)}–${g(ev.away_team)}`}});
+          const map=parseScores(await api(`sports/${lk}/scores`,{daysFrom:1}));
+          resolveHist(map);
+          evs.forEach(ev=>{const s=map.get(ev.id);if(s&&!s.completed){ev.sh=s.h;ev.sa=s.a}});
         }catch{}
       }
-      for(const ev of evs) all.push(...analyze(ev,LEAGUES[lk]));
+      for(const ev of evs) all.push(...analyze(ev,LEAGUES[lk],lk));
     }catch(e){ if(!String(e.message).startsWith("404")) errors.push(e.message) }
   }));
   if(errors.includes("BLOQUEADO") && !all.length){
-    setStatus(false,"Este navegador ou link bloqueou a conexão com a API. Abra o arquivo index.html baixado ou hospede-o (veja as dicas).");
+    setStatus(false,"Este navegador bloqueou a conexão com a API. Em Configurações → Conexão, tente “Sempre via proxy”.");
     return;
   }
   setBets(all);
-  setStatus(true, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Algumas ligas falharam"}`:`Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`);
+  setStatus(true, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Algumas ligas falharam"}`:`Atualizado às ${new Date().toLocaleTimeString("pt-BR")}${lastVia==="proxy"?" (via proxy)":""}`);
 }
+async function checkResults(){
+  if(demo){toast("No modo demo o histórico é fictício.");return}
+  const pend=Object.values(HIST).filter(r=>r.result==null&&r.start<Date.now()-110*60e3);
+  const sports=[...new Set(pend.map(r=>r.sport))];
+  if(!sports.length){toast("Nenhum jogo terminado esperando resultado.");return}
+  setStatus(true,"Conferindo resultados…");
+  let n=0;
+  for(const sp of sports){
+    try{ n+=resolveHist(parseScores(await api(`sports/${sp}/scores`,{daysFrom:3}))) }catch(e){ setStatus(false,"❌ "+e.message) }
+  }
+  // jogos com mais de 3 dias não podem mais ser conferidos pela API
+  for(const r of Object.values(HIST)) if(r.result==null && r.start<Date.now()-3*86400e3){r.result="expired"}
+  saveHist();
+  setStatus(true,`${n} resultado(s) conferido(s).`);
+  render();
+}
+
+// ---------- Histórico ----------
+function recordHist(list){
+  if(demo)return;
+  let ch=false;
+  for(const b of list){
+    if(b.live)continue;
+    const r=HIST[b.key];
+    if(r&&r.result!=null)continue;
+    if(!r && b.prob*100<S.minProb)continue;
+    HIST[b.key]={key:b.key,id:b.id,sport:b.sport,league:b.league,home:b.home,away:b.away,type:b.type,side:b.side,
+      label:b.label,prob:b.prob,odd:b.odd,fairOdd:b.fairOdd,src:b.src,start:b.start,result:null};
+    ch=true;
+  }
+  const keys=Object.keys(HIST);
+  if(keys.length>2000){keys.sort((a,b)=>HIST[a].start-HIST[b].start).slice(0,keys.length-2000).forEach(k=>delete HIST[k]);ch=true}
+  if(ch)saveHist();
+}
+function makeDemoHist(){
+  const teams=["Flamengo","Palmeiras","Arsenal","Real Madrid","Bayern","Inter","PSG","Benfica","Porto","Atlético-MG","Liverpool","Barcelona"];
+  const opp=["Juventude","Cuiabá","Ipswich","Getafe","Bochum","Lecce","Le Havre","Vizela","Arouca","Criciúma","Luton","Cádiz"];
+  const types=["fav","over","combo","over15","dc","btts"], out={};
+  for(let i=0;i<140;i++){
+    const type=types[i%6], prob=0.5+Math.random()*0.42, w=Math.random()<prob*(0.96+Math.random()*0.06);
+    const h=teams[i%12], a=opp[(i*5)%12], key="h"+i;
+    out[key]={key,id:key,type,side:"home",label:type==="fav"?`Vitória do ${h}`:MKT[type],home:h,away:a,league:"Demo",
+      prob,odd:["fav","over"].includes(type)?+(0.97/prob).toFixed(2):null,fairOdd:1/prob,start:Date.now()-(i+2)*5*3600e3,
+      result:w?"win":"loss",final:w?"2–1":"0–1",src:"demo"};
+  }
+  return out;
+}
+function statsOf(recs){
+  const st=+$("stake").value||10;
+  const n=recs.length, hits=recs.filter(r=>r.result==="win").length;
+  const exp=n?recs.reduce((s,r)=>s+r.prob,0)/n:0;
+  const profit=recs.reduce((s,r)=>s+(r.result==="win"?st*((r.odd||r.fairOdd)-1):-st),0);
+  return {n,hits,rate:n?hits/n:0,exp,profit};
+}
+function calRow(name,s){
+  if(!s.n)return `<tr><td>${name}</td><td>0</td><td colspan="3" style="color:var(--mut)">sem jogos ainda</td></tr>`;
+  const money=(s.profit>=0?"+":"−")+"R$ "+Math.abs(s.profit).toFixed(2).replace(".",",");
+  return `<tr><td>${name}</td><td>${s.n}</td><td>${Math.round(s.exp*100)}% → <b class="${s.rate>=s.exp-0.03?"pos":"neg"}">${Math.round(s.rate*100)}%</b></td>
+    <td><div class="cal" title="barra: acerto real · traço: esperado"><i style="width:${(s.rate*100).toFixed(0)}%"></i><u style="left:${(s.exp*100).toFixed(0)}%"></u></div></td>
+    <td class="${s.profit>=0?"pos":"neg"}">${money}</td></tr>`;
+}
+function renderHist(){
+  const src=demo?(demoHist||(demoHist=makeDemoHist())):HIST;
+  const recs=Object.values(src), done=recs.filter(r=>r.result==="win"||r.result==="loss");
+  const pending=recs.filter(r=>r.result==null);
+  const st=+$("stake").value||10;
+  const bands=[[0,.5,"abaixo de 50%"],[.5,.6,"50% a 59%"],[.6,.7,"60% a 69%"],[.7,.8,"70% a 79%"],[.8,1.01,"80% ou mais"]];
+  const head=`<tr><th>Grupo</th><th>Apostas</th><th>Esperado → real</th><th>Comparação</th><th>Lucro (R$ ${st} cada)</th></tr>`;
+  const bandRows=bands.map(([a,b,n])=>calRow(n,statsOf(done.filter(r=>r.prob>=a&&r.prob<b)))).filter(x=>!x.includes(">0<")).join("");
+  const typeRows=Object.entries(MKT).map(([k,n])=>calRow(n,statsOf(done.filter(r=>r.type===k)))).join("");
+  const tot=statsOf(done);
+  const recent=done.sort((a,b)=>b.start-a.start).slice(0,30).map(r=>
+    `<div class="hist-row"><span class="r ${r.result==="win"?"pos":"neg"}">${r.result==="win"?"✓":"✗"}</span>
+     <span class="d">${TAG[r.type]||""}${esc(r.home)} × ${esc(r.away)} <b>${esc(r.final||"")}</b><br><span style="color:var(--mut)">${esc(r.label)} · ${new Date(r.start).toLocaleDateString("pt-BR")}</span></span>
+     <span class="p">${Math.round(r.prob*100)}% · odd ${(r.odd||r.fairOdd).toFixed(2)}</span></div>`).join("");
+  $("list").innerHTML=`
+    ${demo?'<div class="warn">Modo demo: este histórico é fictício e serve só para mostrar como a tela funciona.</div>':""}
+    <div class="panel">
+      <div style="font-size:14px">O app guarda cada aposta acima de ${S.minProb}% antes do jogo começar e confere o resultado depois.
+      Se o <b>acerto real</b> ficar perto do <b>esperado</b>, as probabilidades estão confiáveis.</div>
+      <div class="summary" style="margin:12px 0 0">
+        <div class="kpi"><b>${done.length}</b><span>apostas conferidas</span></div>
+        <div class="kpi"><b>${done.length?Math.round(tot.rate*100)+"%":"–"}</b><span>acerto real</span></div>
+        <div class="kpi"><b>${done.length?Math.round(tot.exp*100)+"%":"–"}</b><span>acerto esperado</span></div>
+        <div class="kpi"><b class="${tot.profit>=0?"pos":"neg"}">${done.length?(tot.profit>=0?"+":"−")+Math.abs(tot.profit).toFixed(0):"–"}</b><span>lucro em R$</span></div>
+      </div>
+      <div class="row-btns">
+        <button id="btnCheck" class="pri" type="button">🔄 Conferir resultados (${pending.length} pendente${pending.length===1?"":"s"})</button>
+        <button id="btnClearHist" class="danger" type="button">Apagar histórico</button>
+      </div>
+      <div class="note">Conferir gasta cerca de 2 créditos por liga com jogos pendentes. Com “Placar ao vivo” ligado, a conferência acontece sozinha. A API só guarda resultados dos últimos 3 dias.</div>
+    </div>
+    <h2>Por faixa de probabilidade</h2>
+    <div class="panel tbl-wrap"><table>${head}${bandRows||'<tr><td colspan="5" style="color:var(--mut)">Ainda não há apostas conferidas.</td></tr>'}</table></div>
+    <h2>Por mercado</h2>
+    <div class="panel tbl-wrap"><table>${head}${typeRows}</table></div>
+    <div class="note">Lucro calculado com a melhor odd vista antes do jogo. Para apostas de modelo, sem odd de casa, usa a odd justa.</div>
+    <h2>Últimas apostas conferidas</h2>
+    <div class="panel">${recent||'<div style="color:var(--mut)">Nada conferido ainda. Volte depois que os jogos acabarem.</div>'}</div>`;
+  $("btnCheck").onclick=checkResults;
+  $("btnClearHist").onclick=e=>{
+    const b=e.currentTarget;
+    if(b.dataset.c){ if(demo){demoHist=null}else{HIST={};saveHist()} render(); toast("Histórico apagado."); }
+    else{ b.dataset.c="1"; b.textContent="Toque de novo para confirmar"; setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="Apagar histórico"}},4000) }
+  };
+}
+
+// ---------- Créditos ----------
+function credInfo(){
+  const L=S.leagues.length, per=L*2+(S.scores?L*2:0);
+  const perHour=S.refresh>0?Math.round(per*3600/S.refresh):null;
+  let txt=`≈ <b>${per}</b> créditos por atualização (${L} liga${L===1?"":"s"} × 2${S.scores?" + placar, quando há jogo ao vivo":""}). `;
+  txt+= perHour!=null ? `Com o app aberto: até <b>${perHour}</b> por hora.` : "No modo manual, só gasta quando você clica em Dados reais.";
+  if(S.remaining!=null){
+    txt+=` Restam <b>${S.remaining}</b> créditos`;
+    if(perHour) txt+=`, o que dá cerca de <b>${(S.remaining/perHour).toFixed(1).replace(".",",")} h</b> de app aberto`;
+    else txt+=`, o que dá cerca de <b>${Math.floor(S.remaining/Math.max(per,1))}</b> atualizações manuais`;
+    txt+=". O plano grátis renova 500 por mês.";
+  }
+  $("credInfo").innerHTML=txt;
+  // avisos de créditos baixos
+  const r=S.remaining;
+  $("credWarn").hidden=!(r!=null && r<60 && !demo);
+  if(r!=null && r<60) $("credWarnTxt").textContent=`⚠ Restam só ${r} créditos da API este mês. Use o modo econômico ou menos ligas.`;
+  if(r!=null && r<15 && S.refresh>0 && !demo){
+    S.refresh=0; store.set("refresh",0); $("refresh").value="0"; schedule();
+    toast("Créditos quase no fim: atualização automática desligada.");
+  }
+}
+function ecoMode(){
+  S.refresh=600; S.scores=false; store.set("refresh",600); store.set("scores",false);
+  $("refresh").value="600"; $("scores").checked=false; credInfo(); if(timer)schedule();
+  toast(S.leagues.length>3?"Modo econômico ativo. Dica: deixe só 2 ou 3 ligas selecionadas.":"Modo econômico ativo: atualiza a cada 10 minutos, sem placar.");
+}
+$("btnEco").onclick=ecoMode; $("btnEco2").onclick=ecoMode;
+
+// ---------- Alertas ----------
+let toastT=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000)}
+let actx=null;
+function beep(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.18].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.25,actx.currentTime+d+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d+0.15);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+0.16)});
+  }catch{}
+}
+async function notify(title,body){
+  if("Notification" in window && Notification.permission==="granted"){
+    try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+      if(reg){await reg.showNotification(title,{body,icon:"icon-192.png",badge:"icon-192.png",tag:title});return}
+      new Notification(title,{body,icon:"icon-192.png"});return}catch{}
+  }
+}
+function runAlerts(list){
+  const above=list.filter(b=>b.prob*100>=S.alertProb && S.markets.includes(b.type));
+  const keys=new Set(above.map(b=>b.key));
+  const fresh=alertSeen?above.filter(b=>!alertSeen.has(b.key)):[];
+  alertSeen=keys;
+  if(!S.alertOn||!fresh.length)return;
+  fresh.sort((a,b)=>b.prob-a.prob);
+  fresh.slice(0,3).forEach(b=>notify(`⚽ ${Math.round(b.prob*100)}% · ${b.label}`,`${b.home} × ${b.away} · ${b.league}${b.odd?` · odd ${b.odd.toFixed(2)}`:""}`));
+  beep();
+  toast(`🔔 ${fresh.length} aposta(s) nova(s) acima de ${S.alertProb}%: ${fresh[0].home} × ${fresh[0].away}, ${fresh[0].label}`);
+}
+$("btnTestAlert").onclick=async()=>{
+  if("Notification" in window && Notification.permission==="default"){try{await Notification.requestPermission()}catch{}}
+  notify("⚽ 82% · Vitória do Flamengo","Teste de alerta do Apostas Inteligentes"); beep();
+  toast(("Notification" in window && Notification.permission==="granted")?"Alerta enviado. Veja a notificação do sistema.":"Notificações bloqueadas aqui. Você vai receber só o aviso na tela e o som.");
+};
 
 // ---------- Dados de demonstração ----------
 function demoData(){
@@ -404,16 +720,18 @@ function demoData(){
   const books=["Bet365","Pinnacle","Betfair","Unibet","William Hill","1xBet"];
   const out=[];
   teams.forEach(([h,a,lg],i)=>{
-    const lh=0.9+Math.random()*2.3, la=0.5+Math.random()*1.4, r=scoreProbs(lh,la);
-    const start=Date.now()+(i<3?-(10+Math.random()*70)*60e3:(i*40+Math.random()*60)*60e3);
+    const live=i<3, lh0=0.9+Math.random()*2.3, la0=0.5+Math.random()*1.4;
+    const elapsed=live?0.2+Math.random()*0.6:0;
+    const sh=live?Math.floor(Math.random()*3):0, sa=live?Math.floor(Math.random()*2):0;
+    const r=scoreProbs(lh0*(1-elapsed),la0*(1-elapsed),sh,sa);
+    const start=Date.now()+(live?-(elapsed*90+(elapsed>0.5?15:0))*60e3:(i*40+Math.random()*60)*60e3);
     const ev={id:"d"+i,home_team:h,away_team:a,commence_time:new Date(start).toISOString(),
-      score:i<3?`${Math.floor(Math.random()*3)}–${Math.floor(Math.random()*2)}`:null,
+      sh:live?sh:null, sa:live?sa:null,
       bookmakers:books.map(t=>{const mg=1.04+Math.random()*0.04,n=()=>1+(Math.random()-.5)*.08;
-        return {title:t,markets:[
-          {key:"h2h",outcomes:[{name:h,price:+(1/(r.home*mg*n())).toFixed(2)},{name:a,price:+(1/(r.away*mg*n())).toFixed(2)},{name:"Draw",price:+(1/(r.draw*mg*n())).toFixed(2)}]},
-          {key:"totals",outcomes:[{name:"Over",point:2.5,price:+(1/(r.over*mg*n())).toFixed(2)},{name:"Under",point:2.5,price:+(1/((1-r.over)*mg*n())).toFixed(2)}]}
-        ]}})};
-    out.push(...analyze(ev,lg));
+        const mk=[{key:"h2h",outcomes:[{name:h,price:+(1/(r.home*mg*n())).toFixed(2)},{name:a,price:+(1/(r.away*mg*n())).toFixed(2)},{name:"Draw",price:+(1/(r.draw*mg*n())).toFixed(2)}]}];
+        if(r.o25<0.97) mk.push({key:"totals",outcomes:[{name:"Over",point:2.5,price:+(1/(r.o25*mg*n())).toFixed(2)},{name:"Under",point:2.5,price:+(1/((1-r.o25)*mg*n())).toFixed(2)}]});
+        return {title:t,markets:mk}})};
+    out.push(...analyze(ev,lg,"demo"));
   });
   return out;
 }
@@ -422,36 +740,39 @@ function demoData(){
 function setStatus(on,txt){$("dot").className="dot"+(on?" on":"");$("statusTxt").textContent=txt}
 function color(p){return p>=.75?"var(--good)":p>=.65?"var(--ok)":p>=.55?"var(--mid)":"var(--low)"}
 const fmtTime=t=>new Date(t).toLocaleString("pt-BR",{weekday:"short",hour:"2-digit",minute:"2-digit"});
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const evOf=b=>b.odd?b.prob*b.odd-1:0;
 
 function setBets(list){
-  // marca como NOVO o que entrou acima do mínimo desde a última atualização
   const above=new Set(list.filter(b=>b.prob*100>=S.minProb).map(b=>b.key));
   newKeys = seenKeys ? new Set([...above].filter(k=>!seenKeys.has(k))) : new Set();
   seenKeys = above;
   bets=list;
-  // atualiza as apostas do bilhete com as odds novas
   for(const k of [...slip.keys()]){const nb=list.find(b=>b.key===k); if(nb) slip.set(k,nb)}
-  render(); renderSlip();
+  recordHist(list);
+  runAlerts(list);
+  render(); renderSlip(); credInfo();
 }
 
 function render(){
-  const games=new Set(bets.map(b=>b.id));
-  $("kGames").textContent=games.size;
+  $("kGames").textContent=new Set(bets.map(b=>b.id)).size;
   $("kLive").textContent=new Set(bets.filter(b=>b.live).map(b=>b.id)).size;
-  const top=bets.reduce((m,b)=>Math.max(m,b.prob),0); $("kTop").textContent=top?Math.round(top*100)+"%":"–";
-  $("kVal").textContent=bets.filter(b=>evOf(b)>0.02&&b.prob*100>=S.minProb).length;
+  const top=bets.filter(b=>S.markets.includes(b.type)).reduce((m,b)=>Math.max(m,b.prob),0);
+  $("kTop").textContent=top?Math.round(top*100)+"%":"–";
+  const hs=statsOf(Object.values(demo?(demoHist||(demoHist=makeDemoHist())):HIST).filter(r=>r.result==="win"||r.result==="loss"));
+  $("kHit").textContent=hs.n?`${Math.round(hs.rate*100)}%`:"–";
+  if(filter==="hist"){renderHist();return}
 
   let list=bets.filter(b=>b.prob*100>=S.minProb);
-  if(filter==="live") list=list.filter(b=>b.live);
+  if(filter==="all") list=list.filter(b=>S.markets.includes(b.type));
+  else if(filter==="live") list=list.filter(b=>b.live&&S.markets.includes(b.type));
   else if(filter==="value") list=list.filter(b=>evOf(b)>0.02);
-  else if(filter!=="all") list=list.filter(b=>b.type===filter);
+  else if(filter==="more") list=list.filter(b=>EXTRA.includes(b.type));
+  else list=list.filter(b=>b.type===filter);
   // Ordenação: probabilidade é o fator principal; leve bônus para valor (EV positivo)
   list.sort((a,b)=>(b.prob+Math.max(0,evOf(b))*0.1)-(a.prob+Math.max(0,evOf(a))*0.1));
   if(filter==="all"){const seen=new Set(); list=list.filter(b=>!seen.has(b.id)&&seen.add(b.id));}
-  if(!list.length){$("list").innerHTML=`<div class="empty">${bets.length?`Nenhuma aposta acima de ${S.minProb}% nesta aba. Baixe a probabilidade mínima nas configurações.`:"Sem dados ainda. Clique em Demo ou em Dados reais."}</div>`;return}
-  const tagT={fav:'<span class="tag t-fav">FAVORITO</span>',over:'<span class="tag t-over">+2.5 GOLS</span>',combo:'<span class="tag t-combo">COMBO</span>'};
+  if(!list.length){$("list").innerHTML=`<div class="empty">${bets.length?`Nenhuma aposta acima de ${S.minProb}% nesta aba. Baixe a probabilidade mínima ou ligue mais mercados nas configurações.`:"Sem dados ainda. Clique em Demo ou em Dados reais."}</div>`;return}
   $("list").innerHTML=list.slice(0,60).map(b=>{
     const p=Math.round(b.prob*100), c=color(b.prob), v=evOf(b), inSlip=slip.has(b.key), isNew=newKeys.has(b.key);
     const oddsHtml=b.odd
@@ -461,24 +782,24 @@ function render(){
       <div class="ring" style="background:conic-gradient(${c} ${p*3.6}deg,var(--line) 0)"><span>${p}%</span></div>
       <div style="min-width:0">
         <div class="match">${esc(b.home)} × ${esc(b.away)}${b.score?`<span class="score">${esc(b.score)}</span>`:""}</div>
-        <div class="meta">${b.live?'<span class="tag t-live">AO VIVO</span>':""}${esc(b.league)} · ${b.live?"começou "+fmtTime(b.start):fmtTime(b.start)} · ${b.books} casas${b.xg?" · "+b.xg:""}</div>
-        <div class="pick">${isNew?'<span class="tag t-new">NOVO</span>':""}${tagT[b.type]}${v>0.02?'<span class="tag t-val">VALOR</span>':""} ${esc(b.label)}</div>
+        <div class="meta">${b.live?`<span class="tag t-live">AO VIVO ${esc(b.minute||"")}</span>`:""}${esc(b.league)} · ${b.live?"começou "+fmtTime(b.start):fmtTime(b.start)} · ${b.books} casas${b.note?" · "+esc(b.note):""}</div>
+        <div class="pick">${isNew?'<span class="tag t-new">NOVO</span>':""}${TAG[b.type]}${b.src==="modelo"?'<span class="tag t-model">MODELO</span>':""}${v>0.02?'<span class="tag t-val">VALOR</span>':""} ${esc(b.label)}</div>
       </div>
       <div class="odds">${oddsHtml}</div>
       <button class="add${inSlip?" on":""}" data-k="${esc(b.key)}" aria-label="${inSlip?"Remover do":"Adicionar ao"} bilhete">${inSlip?"✓":"+"}</button></div>`;
   }).join("");
 }
-$("list").onclick=e=>{
+$("list").addEventListener("click",e=>{
   const btn=e.target.closest(".add"); if(!btn)return;
   const k=btn.dataset.k;
   if(slip.has(k)) slip.delete(k);
   else{
-    const b=bets.find(x=>x.key===k);
+    const b=bets.find(x=>x.key===k); if(!b)return;
     for(const sk of [...slip.keys()]) if(sk.split("|")[0]===b.id) slip.delete(sk); // uma seleção por jogo
     slip.set(k,b);
   }
   render(); renderSlip();
-};
+});
 function renderSlip(){
   const items=[...slip.values()];
   $("slip").hidden=!items.length;
@@ -490,18 +811,25 @@ function renderSlip(){
   $("sProb").style.color=color(prob);
   $("sOdd").textContent=odd.toFixed(2);
   $("sRet").textContent="R$ "+(st*odd).toFixed(2).replace(".",",");
+  const w=$("sWarn");
+  if(prob<0.5){w.hidden=false;w.textContent=`⚠ Bilhete arriscado: a chance de acertar tudo é ${Math.round(prob*100)}%, menor que cara ou coroa. Cada seleção a mais derruba essa chance.`}
+  else w.hidden=true;
   $("sItems").textContent=items.map(b=>`${b.home} × ${b.away}: ${b.label} (${Math.round(b.prob*100)}%)`).join(" · ")
-    + (items.some(b=>!b.odd)?" · combos usam a odd justa como referência":"");
+    + (items.some(b=>!b.odd)?" · seleções de modelo usam a odd justa como referência":"");
 }
-$("stake").oninput=renderSlip;
+$("stake").oninput=()=>{renderSlip();if(filter==="hist")render()};
 $("sClear").onclick=()=>{slip.clear();render();renderSlip()};
 
 function schedule(){clearInterval(timer);timer=null;if(S.refresh>0)timer=setInterval(()=>demo?setBets(demoData()):loadLive(),S.refresh*1000)}
-function startDemo(){demo=true;seenKeys=null;setBets(demoData());setStatus(true,"Modo demo: dados fictícios para testar o app");schedule()}
-$("btnStart").onclick=()=>{demo=false;seenKeys=null;slip.clear();renderSlip();loadLive();schedule()};
+function startDemo(){demo=true;seenKeys=null;alertSeen=null;slip.clear();setBets(demoData());setStatus(true,"Modo demo: dados fictícios para testar o app");schedule()}
+$("btnStart").onclick=()=>{demo=false;seenKeys=null;alertSeen=null;slip.clear();renderSlip();loadLive();schedule()};
 $("btnDemo").onclick=startDemo;
 $("btnTest").onclick=testConn;
 
+// App instalável (tela inicial) e notificações no celular
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+credInfo();
 // Abre já com algo na tela: dados reais se houver chave salva, senão demo
 if(S.apiKey){demo=false;loadLive();schedule()} else startDemo();
 </script>
