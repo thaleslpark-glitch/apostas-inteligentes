@@ -1,6 +1,6 @@
 // Service worker: permite instalar o app na tela inicial, abrir sem internet e mostrar notificações.
 // Nunca guarda as chamadas da API de odds, só os arquivos do próprio app.
-const CACHE = "gerais-v1-2";
+const CACHE = "gerais-v1-3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

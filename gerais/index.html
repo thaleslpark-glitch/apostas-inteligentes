@@ -179,6 +179,10 @@ select:disabled,input:disabled{opacity:.5}
 .age{color:var(--mid)}
 .watch-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .watch-ctl select{width:auto}
+.acct{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px}
+.acct b{color:var(--txt);font-variant-numeric:tabular-nums}
+.acct button{padding:5px 10px;font-size:12.5px;margin-left:auto}
+.acct .low{color:var(--low)}
 .foot{font-size:12px;color:var(--mut);margin-top:24px;text-align:center}
 @media(max-width:600px){
   .summary{grid-template-columns:repeat(2,1fr)}
@@ -208,6 +212,7 @@ select:disabled,input:disabled{opacity:.5}
   <button id="btnDemo">Demo</button>
   <div class="status"><span id="dot" class="dot"></span><span id="statusTxt">Parado</span></div>
 </header>
+<div class="acct" id="acct" hidden></div>
 
 <div class="bad" id="credWarn" hidden><span id="credWarnTxt"></span><button id="btnEco2" type="button">Ligar modo econômico</button></div>
 
@@ -218,6 +223,10 @@ select:disabled,input:disabled{opacity:.5}
     <div>
       <label for="apiKey">Chave da The Odds API (grátis em the-odds-api.com)</label>
       <input id="apiKey" type="password" placeholder="cole sua API key" autocomplete="off">
+    </div>
+    <div>
+      <label for="keyLabel">Seu nome ou e-mail (só para identificar a chave)</label>
+      <input id="keyLabel" type="text" placeholder="ex.: thales@gmail.com" autocomplete="off">
     </div>
     <div>
       <label for="region">Região das casas de aposta</label>
@@ -382,7 +391,7 @@ select:disabled,input:disabled{opacity:.5}
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.2</div>
+<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · Apostas Gerais v1.3</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -708,8 +717,9 @@ async function api(path, params){
   if(S.conn!=="proxy"){ try{ r=await fetch(u); lastVia="direta" }catch{} }
   if(!r && S.conn!=="direct" && S.proxy){ try{ r=await fetch(S.proxy+encodeURIComponent(u.toString())); lastVia="proxy" }catch{} }
   if(!r) throw new Error("BLOQUEADO");
-  const rem=r.headers.get("x-requests-remaining");
-  if(rem!=null && rem!==""){ S.remaining=Math.floor(+rem); store.set("remaining",S.remaining); credInfo(); }
+  const rem=r.headers.get("x-requests-remaining"), used=r.headers.get("x-requests-used");
+  if(rem!=null && rem!==""){ S.remaining=Math.floor(+rem); store.set("remaining",S.remaining);
+    onCredits(S.remaining, used!=null&&used!==""?Math.floor(+used):null); credInfo(); }
   if(r.status===401) throw new Error("API key inválida. Confira a chave nas configurações.");
   if(r.status===429) throw new Error("Créditos da API esgotados ou muitas requisições seguidas.");
   if(!r.ok){const t=await r.text();throw new Error(`${r.status}: ${t.slice(0,140)}`)}
@@ -984,7 +994,43 @@ function renderHist(){
 // ---------- Créditos e modo econômico ----------
 function activeLeagues(){return S.leagues.filter(leagueActive)}
 function pendingRecs(){return Object.values(HIST).filter(r=>r.result==null)}
+// ---------- Conta: quem é o dono da chave e quanto já gastou ----------
+// A API não informa o e-mail da conta, só o saldo; o nome é digitado por cada pessoa e fica no aparelho.
+const keyId=()=>S.apiKey?S.apiKey.slice(-6):"";
+let ACCT=store.get("acct",{}), sessionSpent=0;
+function acct(){const k=keyId(); if(!k)return null; return ACCT[k]||(ACCT[k]={label:"",remaining:S.remaining,used:null,at:null,day:"",today:0})}
+function saveAcct(){store.set("acct",ACCT)}
+function onCredits(rem,used){
+  const a=acct(); if(!a)return;
+  const day=new Date().toLocaleDateString("pt-BR");
+  if(a.day!==day){a.day=day;a.today=0}
+  if(a.remaining!=null && rem<a.remaining){a.today+=a.remaining-rem; sessionSpent+=a.remaining-rem}
+  a.remaining=rem; if(used!=null)a.used=used; a.at=Date.now(); saveAcct(); renderAcct();
+}
+function renderAcct(){
+  const el=$("acct"), a=acct();
+  if(!a||demo){el.hidden=true;return}
+  el.hidden=false;
+  const total=a.remaining!=null&&a.used!=null?a.remaining+a.used:null;
+  const low=a.remaining!=null&&a.remaining<60;
+  el.innerHTML=`<span>👤 <b>${esc(a.label||"Sem nome")}</b> · chave ••••${esc(keyId().slice(-4))}</span>
+    <span>🎟 ${a.remaining!=null?`<b class="${low?"low":""}">${a.remaining}</b> restantes${total?` de ${total}`:""}${a.used!=null?` · ${a.used} usados no mês`:""}`:"saldo ainda não consultado"}</span>
+    <span>Gasto hoje: <b>${a.today}</b> · nesta sessão: <b>${sessionSpent}</b>${a.at?` · saldo de ${new Date(a.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`:""}</span>
+    <button type="button" id="btnCred" title="Consulta o saldo sem gastar créditos">↻ Ver saldo (grátis)</button>`;
+  $("btnCred").onclick=checkCredits;
+  if(!a.label && !$("cfgBox").open) el.querySelector("span").title="Escreva seu nome ou e-mail em Configurações";
+}
+async function checkCredits(){
+  const before=acct()?.at;
+  try{ await api("sports",{});
+    toast(acct()?.at!==before?"Saldo atualizado. Essa consulta não gasta créditos.":"A API não informou o saldo agora. Ele aparece na próxima atualização de odds.") }
+  catch(e){ toast("Não consegui consultar o saldo: "+(e.message==="BLOQUEADO"?"conexão bloqueada":e.message)) }
+}
+$("keyLabel").value=acct()?.label||"";
+$("keyLabel").onchange=e=>{const a=acct(); if(!a){toast("Cole a API key primeiro.");return} a.label=e.target.value.trim(); saveAcct(); renderAcct()};
+$("apiKey").addEventListener("change",()=>{const a=acct(); $("keyLabel").value=a?.label||""; S.remaining=a?.remaining??null; store.set("remaining",S.remaining); credInfo()});
 function credInfo(){
+  renderAcct();
   const L=activeLeagues().length, per=L*2+(S.scores?L*2:0);
   let txt;
   if(S.eco){
