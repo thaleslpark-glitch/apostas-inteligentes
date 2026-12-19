@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apostas Inteligentes</title>
+<meta name="referrer" content="no-referrer">
+<title>Apostas Inteligentes v5</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0d1512">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,6 +55,11 @@ body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 var(--f-body)
 header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-block:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
 h1{font:800 30px/1 var(--f-disp);letter-spacing:.5px;text-transform:uppercase;margin:0;flex:1;min-width:200px}
 h1 em{font-style:normal;color:var(--acc)}
+h1 small{font-size:15px;color:var(--mut);letter-spacing:1px}
+h3{font:700 18px/1.2 var(--f-disp);margin:16px 0 4px}
+.txt p,.txt li{max-width:68ch}.txt ul{padding-left:18px;margin:6px 0}.txt li{margin:4px 0}
+.t-sus{background:var(--warn-bg);color:var(--warn-fg)}
+input.mini{width:86px;padding:5px 7px}
 h2{font:700 22px/1.1 var(--f-disp);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px}
 .status{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;width:100%;order:3}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
@@ -87,6 +93,7 @@ details.cfg summary{cursor:pointer;font-weight:600}
 .kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
 .tab{padding:8px 14px;border-radius:8px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+@media(min-width:601px){.tabs{flex-wrap:wrap;overflow:visible}.tab{padding:7px 12px}}
 .tab.sel{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .list{display:flex;flex-direction:column;gap:10px}
 .bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:64px minmax(0,1fr) auto 44px;gap:12px;align-items:center}
@@ -160,6 +167,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 .acct .who{cursor:pointer;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
 .foot{font-size:12px;color:var(--mut);margin-top:24px;text-align:center}
 @media(max-width:600px){
+  .txt td,.txt th{white-space:normal;padding:7px 4px;font-size:12.5px}.txt th{font-size:9.5px;letter-spacing:0}.txt tr>:nth-child(3){display:none}
   .summary{grid-template-columns:repeat(2,1fr)}
   .bet{grid-template-columns:52px minmax(0,1fr) 40px;gap:10px}
   .ring{width:52px;height:52px}.ring span{font-size:17px}
@@ -180,7 +188,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 <div class="wrap">
 <div class="acct top" id="acct" hidden></div>
 <header>
-  <h1>⚽ Apostas <em>Inteligentes</em></h1>
+  <h1>⚽ Apostas <em>Inteligentes</em> <small>estudo</small></h1>
   <button id="btnStart" class="pri" title="Busca odds novas na API (gasta créditos)">▶ Dados reais</button>
   <button id="btnFree" title="Refaz a tela com os dados já salvos, sem gastar créditos">🔁 Atualizar (grátis)</button>
   <button id="btnDemo">Demo</button>
@@ -194,8 +202,12 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 
   <div class="grid">
     <div>
-      <label for="apiKey">Chave da The Odds API (grátis em the-odds-api.com)</label>
+      <label for="apiKey" id="lbKey">Chave da fonte</label>
       <input id="apiKey" type="password" placeholder="cole sua API key" autocomplete="off">
+    </div>
+    <div>
+      <label for="fonte">Fonte das odds</label>
+      <select id="fonte"></select>
     </div>
     <div>
       <label for="keyLabel">Seu nome ou e-mail (só para identificar a chave)</label>
@@ -204,7 +216,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
     <div>
       <label for="region">Região das casas de aposta</label>
       <select id="region">
-        <option value="eu">Europa (Bet365, Betfair, Pinnacle…)</option>
+        <option value="eu">Europa</option>
         <option value="uk">Reino Unido</option>
         <option value="us">EUA</option>
         <option value="au">Austrália</option>
@@ -258,21 +270,16 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
       <button id="btnEco" type="button">💡 Modo econômico</button>
     </div>
     <div>
-      <label class="check"><input id="histOn" type="checkbox"> Salvar apostas no histórico</label>
+      <label class="check"><input id="histOn" type="checkbox"> Salvar palpites no histórico</label>
     </div>
     <div>
       <label class="check"><input id="autoCheck" type="checkbox"> Conferir resultados sozinho (só com o placar ligado; gasta créditos)</label>
     </div>
     <div>
-      <label for="reuseMin">Reaproveitar ligas atualizadas há menos de</label>
-      <select id="reuseMin">
-        <option value="0">Nunca (sempre busca de novo)</option>
-        <option value="2">2 minutos</option>
-        <option value="5">5 minutos</option>
-        <option value="10">10 minutos</option>
-        <option value="15">15 minutos</option>
-        <option value="30">30 minutos</option>
-      </select>
+      <label class="check"><input id="smart" type="checkbox"> Cache esperto: só paga por liga com odd velha para a hora do jogo</label>
+    </div>
+    <div>
+      <label class="check"><input id="quota" type="checkbox"> Parar o gasto automático na cota do dia</label>
     </div>
     <div>
       <label>&nbsp;</label>
@@ -284,12 +291,13 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
     </div>
   </div>
   <div class="cred" id="credInfo"></div>
+  <div class="note">Cache esperto: com jogo a mais de 24 h, a odd vale por 12 h; de 6 a 24 h, por 3 h; de 1 a 6 h, por 1 h; na última hora, por 15 min.</div>
 
   <div class="sec-title">Alertas</div>
   <div class="grid">
     <div>
       <label>&nbsp;</label>
-      <label class="check"><input id="alertOn" type="checkbox"> Avisar quando surgir aposta nova</label>
+      <label class="check"><input id="alertOn" type="checkbox"> Avisar quando surgir palpite novo</label>
     </div>
     <div>
       <label for="alertProb">Avisar a partir de: <b id="alertProbVal"></b></label>
@@ -302,28 +310,10 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
   </div>
   <div class="note">O aviso aparece enquanto o app estiver aberto, mesmo em outra aba. No iPhone, as notificações só funcionam com o app adicionado à tela inicial.</div>
 
-  <div class="sec-title">Conexão</div>
-  <div class="grid">
-    <div>
-      <label for="conn">Conexão com a API</label>
-      <select id="conn">
-        <option value="auto">Automática: direta e, se falhar, via proxy</option>
-        <option value="direct">Só direta (mais segura)</option>
-        <option value="proxy">Sempre via proxy</option>
-      </select>
-    </div>
-    <div>
-      <label for="proxy">Endereço do proxy (o link da API é colocado no final)</label>
-      <input id="proxy" type="text" autocomplete="off">
-    </div>
-    <div>
-      <label>&nbsp;</label>
-      <button id="btnTest" type="button">🔌 Testar conexão</button>
-    </div>
-  </div>
+  <div class="row-btns"><button id="btnTest" type="button">🔌 Testar a chave (grátis)</button></div>
 </details>
 
-<div class="warn">📊 A probabilidade vem do <b>consenso das casas</b>, sem a margem delas. Apostas marcadas como <b>modelo</b> são calculadas por Poisson a partir dessas odds. Nenhuma aposta é certa: aposte só o que pode perder. +18.</div>
+<div class="warn"><b>Modo estudo, sem dinheiro.</b> A MP 1.394/2026 proíbe a oferta de apostas de quota fixa no Brasil, inclusive por sites de fora. Aqui você anota palpites no papel e mede se o método acerta. +18.</div>
 
 <div class="summary">
   <div class="kpi"><b id="kGames">0</b><span>jogos analisados</span></div>
@@ -339,11 +329,13 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
   <div class="tab" data-f="combo" tabindex="0">💎 Favorito + Over</div>
   <div class="tab" data-f="more" tabindex="0">➕ Mais mercados</div>
   <div class="tab" data-f="live" tabindex="0">🔴 Ao vivo</div>
-  <div class="tab" data-f="value" tabindex="0">💰 Com valor</div>
+  <div class="tab" data-f="value" tabindex="0">💰 Preço bom</div>
+  <div class="tab" data-f="sim" tabindex="0">📒 No papel</div>
   <div class="tab" data-f="hist" tabindex="0">📈 Histórico</div>
+  <div class="tab" data-f="estudo" tabindex="0">🧪 O que funciona</div>
 </div>
 <div class="list" id="list"></div>
-<div class="foot">Dados: The Odds API · Probabilidade justa = média das casas sem margem · EV = prob. justa × melhor odd − 1 · v4.7</div>
+<div class="foot">Chance real = Pinnacle ou mediana das casas, sem a margem (método da potência) · v5.0</div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -354,7 +346,7 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
     <p>Antes de começar, diga quem está usando. Assim o app mostra no topo quem é você e quanto da sua cota de créditos já foi gasta.</p>
     <label for="wName">Seu nome ou e-mail</label>
     <input id="wName" type="text" autocomplete="name" placeholder="ex.: Thales ou thales@gmail.com" required>
-    <label for="wKey" style="margin-top:12px">Chave da The Odds API <span style="font-weight:400">(opcional agora)</span></label>
+    <label for="wKey" id="wKeyLb" style="margin-top:12px">Chave (opcional agora)</label>
     <input id="wKey" type="password" autocomplete="off" placeholder="cole sua API key">
     <div class="note">Não tem? Crie grátis em <a href="https://the-odds-api.com" target="_blank" rel="noopener">the-odds-api.com</a> (plano Starter: 500 créditos por mês). A chave fica salva só neste aparelho.</div>
     <div class="w-err" id="wErr" hidden></div>
@@ -369,20 +361,24 @@ th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;
 
 <div class="slip" id="slip" hidden>
   <div class="slip-in">
-    <h3>🎫 Bilhete</h3>
+    <h3>🎫 Palpite</h3>
     <div class="nums">
       <div><b id="sN">0</b>seleções</div>
       <div><b id="sProb">–</b>chance de acertar</div>
-      <div><b id="sOdd">–</b>odd total</div>
-      <div><b id="sRet">–</b>retorno</div>
+      <div><b id="sOdd">–</b>odd justa</div>
+      <div><b id="sEv">–</b>vantagem</div>
     </div>
-    <div class="stake-box"><label for="stake">Valor (R$)</label><input id="stake" class="stake" type="number" min="1" value="10"></div>
+    <div class="stake-box"><label for="sOddIn">Odd</label><input id="sOddIn" class="mini" type="number" min="1.01" step="0.01"><label for="stake">Unidades</label><input id="stake" class="mini" type="number" min="0.1" step="0.1" value="1"></div>
+    <button id="sReg" class="pri">Anotar no papel</button>
     <button id="sClear">Limpar</button>
     <div class="slip-warn" id="sWarn" hidden></div>
     <div class="slip-items" id="sItems"></div>
   </div>
 </div>
 
+<script src="motor.js"></script>
+<script src="fontes.js"></script>
+<script src="papel.js"></script>
 <script>
 const LEAGUES = {
   soccer_brazil_campeonato:"Brasileirão A", soccer_brazil_serie_b:"Brasileirão B",
@@ -409,19 +405,22 @@ const S = {
   refresh: store.get("refresh",600), window: store.get("window",24),
   leagues: store.get("leagues",DEFAULT_LEAGUES), scores: store.get("scores",false),
   markets: store.get("markets",["fav","over","combo"]),
-  conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url="),
+  fonte: Fontes.LISTA[store.get("v5_fonte","theoddsapi")]?store.get("v5_fonte","theoddsapi"):"theoddsapi",
   alertOn: store.get("alertOn",false), alertProb: store.get("alertProb",75),
   remaining: store.get("remaining",null),
   histOn: store.get("histOn",true), autoCheck: store.get("autoCheck",true),
-  reuseMin: store.get("reuseMin",5), precheck: store.get("precheck",true), bg: store.get("bg",false)
+  smart: store.get("v5_smart",true), quota: store.get("v5_quota",true), precheck: store.get("precheck",true), bg: store.get("bg",false)
 };
 let HIST = store.get("hist",{});
 const saveHist=()=>store.set("hist",HIST);
+const F=()=>Fontes.LISTA[S.fonte];
+const cfg=()=>({chave:S.apiKey,regiao:S.region,aoSaldo:(r,u)=>{S.remaining=r;store.set("remaining",r);onCredits(r,u);credInfo()}});
+S.apiKey=store.get(F().guardaChave,"");
 const $ = id => document.getElementById(id);
 
 $("apiKey").value=S.apiKey; $("region").value=S.region; $("minProb").value=S.minProb;
 $("refresh").value=S.refresh; $("window").value=S.window; $("scores").checked=S.scores;
-$("conn").value=S.conn; $("proxy").value=S.proxy; $("alertOn").checked=S.alertOn; $("alertProb").value=S.alertProb;
+$("alertOn").checked=S.alertOn; $("alertProb").value=S.alertProb;
 $("minProbVal").textContent=S.minProb+"%"; $("alertProbVal").textContent=S.alertProb+"%";
 
 function chipGroup(el, items, selected, onChange){
@@ -449,12 +448,16 @@ $("lgAll").onclick=()=>{
 updateLgAll();
 chipGroup($("markets"),MKT,S.markets,v=>{S.markets=v;store.set("markets",v);render()});
 
-["apiKey","region","window","conn","proxy"].forEach(id=>$(id).onchange=e=>{
-  S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
+$("fonte").innerHTML=Object.entries(Fontes.LISTA).map(([k,f])=>`<option value="${k}">${f.nome}</option>`).join(""); $("fonte").value=S.fonte;
+const lbKey=()=>$("lbKey").textContent=`Chave da ${F().nome} (fica só neste aparelho)`; lbKey();
+$("fonte").onchange=e=>{S.fonte=e.target.value;store.set("v5_fonte",S.fonte);$("apiKey").value=store.get(F().guardaChave,"");lbKey();$("apiKey").dispatchEvent(new Event("change"))};
+["apiKey","region","window"].forEach(id=>$(id).onchange=e=>{
+  S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id==="apiKey"?F().guardaChave:id,S[id]);
   if(id==="window") rebuildSoon();
 });
-$("reuseMin").value=String(S.reuseMin); $("precheck").checked=S.precheck; $("bg").checked=S.bg;
-$("reuseMin").onchange=e=>{S.reuseMin=+e.target.value;store.set("reuseMin",S.reuseMin)};
+$("smart").checked=S.smart; $("quota").checked=S.quota; $("precheck").checked=S.precheck; $("bg").checked=S.bg;
+$("smart").onchange=e=>{S.smart=e.target.checked;store.set("v5_smart",S.smart);credInfo()};
+$("quota").onchange=e=>{S.quota=e.target.checked;store.set("v5_quota",S.quota);credInfo()};
 $("precheck").onchange=e=>{S.precheck=e.target.checked;store.set("precheck",S.precheck)};
 $("bg").onchange=e=>{S.bg=e.target.checked;store.set("bg",S.bg)};
 $("refresh").onchange=e=>{S.refresh=+e.target.value;store.set("refresh",S.refresh);credInfo();if(timer)schedule()};
@@ -479,148 +482,78 @@ $("alertOn").onchange=async e=>{
     toast("Notificações bloqueadas neste navegador. Você vai receber o aviso na tela e um som.");
 };
 
-let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set(), alertSeen=null, demoHist=null, lastVia="";
+let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set(), alertSeen=null, demoHist=null;
 const slip=new Map();
-$("tabs").onclick=e=>{const t=e.target.closest(".tab");if(!t)return;filter=t.dataset.f;
+$("tabs").onclick=e=>{const t=e.target.closest(".tab");if(!t)return;filter=t.dataset.f;t.scrollIntoView({block:"nearest",inline:"center"});
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("sel",x===t));render()};
 $("tabs").onkeydown=e=>{if(e.key==="Enter"&&e.target.classList.contains("tab"))e.target.click()};
 
 // ---------- Matemática ----------
-// Remove a margem da casa: normaliza as probabilidades implícitas (1/odd) para somarem 100%
-function fair(outcomes){ const inv=outcomes.map(o=>1/o.price), s=inv.reduce((a,b)=>a+b,0); return inv.map(x=>x/s); }
-
-const fact=[1,1,2,6,24,120,720,5040,40320,362880,3628800];
-const pois=(k,l)=>Math.exp(-l)*Math.pow(l,k)/fact[k];
-// Probabilidades do placar final, dados os gols ainda esperados (lh, la) e o placar atual (sh, sa)
-function scoreProbs(lh,la,sh=0,sa=0){
-  const ph=[],pa=[]; for(let k=0;k<=10;k++){ph.push(pois(k,lh));pa.push(pois(k,la));}
-  let home=0,draw=0,away=0,o25=0,o15=0,btts=0,homeO25=0,awayO25=0;
-  for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){
-    const p=ph[i]*pa[j], H=sh+i, A=sa+j, T=H+A;
-    if(H>A){home+=p;if(T>2)homeO25+=p}else if(H<A){away+=p;if(T>2)awayO25+=p}else draw+=p;
-    if(T>2)o25+=p; if(T>1)o15+=p; if(H>0&&A>0)btts+=p;
-  }
-  return {home,draw,away,o25,o15,btts,homeO25,awayO25};
-}
-// Ajusta os gols esperados de cada time para bater com o mercado (1X2 + Over 2.5)
-function fitPoisson(pH,pD,pA,pO,sh=0,sa=0){
-  let best=null;
-  const err=(lh,la)=>{const r=scoreProbs(lh,la,sh,sa);return {e:(r.home-pH)**2+(r.draw-pD)**2+(r.away-pA)**2+2*(r.o25-pO)**2,r}};
-  for(let lh=0.05;lh<=4;lh+=0.1)for(let la=0.05;la<=4;la+=0.1){const x=err(lh,la);if(!best||x.e<best.e)best={...x,lh,la}}
-  const b0=best;
-  for(let lh=b0.lh-0.1;lh<=b0.lh+0.1;lh+=0.02)for(let la=b0.la-0.1;la<=b0.la+0.1;la+=0.02){
-    if(lh<=0.01||la<=0.01)continue;const x=err(lh,la);if(x.e<best.e)best={...x,lh,la}}
-  return best;
-}
+const scoreProbs=Motor.placares, fitPoisson=Motor.ajustarGols;
+const CHANCES={};   // chance atual de cada opção, por jogo: alimenta a linha de fechamento
+const chanceDe=(id,tipo,lado)=>{const v=CHANCES[id]?.[tipo];return v==null?null:typeof v==="number"?v:v[lado]??null};
 function liveMinute(start){let m=(Date.now()-start)/60000; if(m>45&&m<60)return "intervalo"; if(m>=60)m-=15; return Math.min(90,Math.max(1,Math.round(m)))+"'"}
 
 // ---------- Análise de cada jogo ----------
 function analyze(ev, leagueName, sport){
   const now=Date.now(), start=new Date(ev.commence_time).getTime(), live=start<=now;
-  const h2h={home:[],draw:[],away:[]}, best={home:0,draw:0,away:0,over:0}, bestBook={}, overP=[];
-  for(const bk of ev.bookmakers||[]){
-    for(const m of bk.markets){
-      if(m.key==="h2h" && m.outcomes.length===3){
-        const f=fair(m.outcomes);
-        m.outcomes.forEach((o,i)=>{const k=o.name===ev.home_team?"home":o.name===ev.away_team?"away":"draw";
-          h2h[k].push(f[i]); if(o.price>best[k]){best[k]=o.price;bestBook[k]=bk.title}});
-      }
-      if(m.key==="totals"){
-        const ov=m.outcomes.find(o=>o.name==="Over"&&o.point===2.5), un=m.outcomes.find(o=>o.name==="Under"&&o.point===2.5);
-        if(ov&&un){overP.push(fair([ov,un])[0]); if(ov.price>best.over){best.over=ov.price;bestBook.over=bk.title}}
-      }
-    }
+  const c3=[],c2=[];
+  for(const bk of ev.bookmakers||[])for(const m of bk.markets){
+    const o=(n,pt)=>m.outcomes.find(x=>x.name===n&&(pt==null||x.point===pt))?.price;
+    if(m.key==="h2h"&&m.outcomes.length===3)c3.push({casa:bk.title,odds:[o(ev.home_team),o("Draw"),o(ev.away_team)]});
+    if(m.key==="totals")c2.push({casa:bk.title,odds:[o("Over",2.5),o("Under",2.5)]});
   }
-  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-  const pH=avg(h2h.home),pD=avg(h2h.draw),pA=avg(h2h.away),pO=avg(overP);
+  const M1=Motor.mercado(c3), M2=Motor.mercado(c2), ch=CHANCES[ev.id]={};
+  const [pH,pD,pA]=M1?M1.p:[null,null,null], pO=M2?M2.p[0]:null;
   const hasScore=ev.sh!=null&&ev.sa!=null;
   const base={id:ev.id,sport,league:leagueName,home:ev.home_team,away:ev.away_team,start,live,
     books:(ev.bookmakers||[]).length,score:hasScore?`${ev.sh}–${ev.sa}`:null,minute:live?liveMinute(start):null};
   const out=[];
-  const push=(type,side,label,prob,odd,book,src,note)=>{
+  const push=(type,side,label,prob,b,nCasas,src,note)=>{
     if(prob==null||prob>0.995||prob<0.01)return;
-    out.push({...base,type,side,label,prob,odd:odd||null,book:book||null,fairOdd:1/prob,src,note:note||"",key:ev.id+"|"+type});
+    // ao vivo a odd salva pode ter minutos de atraso: sem selo de preço
+    out.push({...base,type,side,label,prob,odd:b?.odd||null,liquida:b?.liquida||null,ev:b?.ev??null,selo:b&&!live?Motor.selo(b.ev,nCasas):"",fairOdd:1/prob,src,note:note||"",key:ev.id+"|"+type});
   };
-  if(pO!=null) push("over",null,"Mais de 2.5 gols",pO,best.over,bestBook.over,"mercado");
+  if(pO!=null){ch.over=pO; push("over",null,"Mais de 2.5 gols",pO,M2.melhor[0],M2.nCasas,"mercado")}
   if(pH==null) return out;
   const favHome=pH>=pA, side=favHome?"home":"away", favName=favHome?ev.home_team:ev.away_team, pFav=favHome?pH:pA;
-  push("fav",side,`Vitória do ${favName}`,pFav,best[side],bestBook[side],"mercado");
-  push("dc",side,`${favName} ou empate`,pFav+pD,null,null,"mercado");
+  ch.fav={home:pH,away:pA}; ch.dc={home:pH+pD,away:pA+pD};
+  push("fav",side,`Vitória do ${favName}`,pFav,M1.melhor[favHome?0:2],M1.nCasas,"mercado");
+  push("dc",side,`${favName} ou empate`,pFav+pD,null,0,"mercado");
   // Modelo de Poisson: antes do jogo, ou ao vivo quando o placar é conhecido
   let fit=null, note="";
   if(pO!=null && !live){ fit=fitPoisson(pH,pD,pA,pO); note=`gols esperados ${fit.lh.toFixed(1)} × ${fit.la.toFixed(1)}`; }
   else if(pO!=null && live && hasScore){ fit=fitPoisson(pH,pD,pA,pO,ev.sh,ev.sa); note=`modelo ao vivo · gols que ainda faltam ${fit.lh.toFixed(1)} × ${fit.la.toFixed(1)}`; }
   if(fit){
-    const r=fit.r;
-    push("combo",side,`${favName} vence + Over 2.5`,favHome?r.homeO25:r.awayO25,null,null,"modelo",note);
-    push("over15",null,"Mais de 1.5 gols",r.o15,null,null,"modelo",note);
-    push("btts",null,"Ambas marcam",r.btts,null,null,"modelo",note);
+    const r=fit.r; ch.combo={home:r.homeO25,away:r.awayO25}; ch.over15=r.o15; ch.btts=r.btts;
+    push("combo",side,`${favName} vence + Over 2.5`,favHome?r.homeO25:r.awayO25,null,0,"modelo",note);
+    push("over15",null,"Mais de 1.5 gols",r.o15,null,0,"modelo",note);
+    push("btts",null,"Ambas marcam",r.btts,null,0,"modelo",note);
   }
   return out;
 }
 
 // ---------- API ----------
-async function api(path, params){
-  const u=new URL("https://api.the-odds-api.com/v4/"+path);
-  u.searchParams.set("apiKey",S.apiKey); for(const k in params)u.searchParams.set(k,params[k]);
-  let r=null;
-  if(S.conn!=="proxy"){ try{ r=await fetch(u); lastVia="direta" }catch{} }
-  if(!r && S.conn!=="direct" && S.proxy){ try{ r=await fetch(S.proxy+encodeURIComponent(u.toString())); lastVia="proxy" }catch{} }
-  if(!r) throw new Error("BLOQUEADO");
-  const rem=r.headers.get("x-requests-remaining"), used=r.headers.get("x-requests-used");
-  if(rem!=null && rem!==""){ S.remaining=Math.floor(+rem); store.set("remaining",S.remaining);
-    onCredits(S.remaining, used!=null&&used!==""?Math.floor(+used):null); credInfo(); }
-  if(r.status===401) throw new Error("API key inválida. Confira a chave nas configurações.");
-  if(r.status===429) throw new Error("Créditos da API esgotados ou muitas requisições seguidas.");
-  if(!r.ok){const t=await r.text();throw new Error(`${r.status}: ${t.slice(0,140)}`)}
-  return r.json();
-}
 async function testConn(){
-  if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key antes de testar.");return}
-  setStatus(true,"Testando conexão…");
-  try{const sp=await api("sports",{});const n=sp.filter(s=>s.group==="Soccer").length;
-    setStatus(true,`✅ Conexão OK (${lastVia}). ${n} campeonatos de futebol disponíveis. Este teste não gasta créditos.`)}
-  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão: este navegador ou link bloqueou a API e o proxy também falhou.":"❌ "+e.message)}
-}
-// Lê os placares e resolve o histórico
-function parseScores(list){
-  const map=new Map();
-  for(const s of list){
-    if(!s.scores)continue;
-    const g=n=>{const x=s.scores.find(y=>y.name===n);return x?parseInt(x.score,10):NaN};
-    const h=g(s.home_team), a=g(s.away_team);
-    if(isNaN(h)||isNaN(a))continue;
-    map.set(s.id,{h,a,completed:!!s.completed});
-  }
-  return map;
-}
-function wins(rec,h,a){
-  const T=h+a, favW=rec.side==="home"?h>a:a>h;
-  switch(rec.type){
-    case "fav":return favW; case "over":return T>2; case "combo":return favW&&T>2;
-    case "over15":return T>1; case "dc":return rec.side==="home"?h>=a:a>=h; case "btts":return h>0&&a>0;
-  }
-  return false;
+  if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua chave antes de testar.");return}
+  setStatus(true,"Testando a conexão…");
+  try{setStatus(true,`✅ Conexão direta com a ${F().nome} funcionando: ${await F().teste(cfg())} campeonatos. O teste não gasta créditos.`)}
+  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão com a fonte. Confira a internet ou algum bloqueador do navegador.":"❌ "+e.message)}
 }
 function resolveHist(scoreMap){
   let n=0;
   for(const rec of Object.values(HIST)){
     if(rec.result!=null)continue;
     const s=scoreMap.get(rec.id);
-    if(s&&s.completed){rec.final=`${s.h}–${s.a}`;rec.result=wins(rec,s.h,s.a)?"win":"loss";n++}
+    if(s&&s.completed){rec.final=`${s.h}–${s.a}`;rec.result=Motor.ganhou(rec.type,rec.side,s.h,s.a)?"win":"loss";n++}
   }
   if(n)saveHist();
-  return n;
+  return n+Papel.resolver(scoreMap);
 }
 // ---------- Odds salvas no aparelho: a tela pode ser refeita sem gastar créditos ----------
 const lgName=k=>LEAGUES[k]||k;
 let RAW = store.get("raw",null); if(!RAW||!RAW.leagues) RAW={leagues:{}};
 let lastLoadAt = Object.values(RAW.leagues).reduce((m,l)=>Math.max(m,l.at||0),0)||null;
-function compactEvent(ev){
-  return {id:ev.id,home_team:ev.home_team,away_team:ev.away_team,commence_time:ev.commence_time,sh:ev.sh??null,sa:ev.sa??null,
-    bookmakers:(ev.bookmakers||[]).map(bk=>({title:bk.title,markets:(bk.markets||[]).filter(m=>m.key==="h2h"||m.key==="totals").map(m=>({key:m.key,
-      outcomes:(m.key==="totals"?m.outcomes.filter(o=>o.point===2.5):m.outcomes).map(o=>({name:o.name,point:o.point,price:o.price}))}))}))};
-}
 function saveRaw(){
   const lim=Date.now()-3*3600e3;   // jogos que começaram há mais de 3 h já acabaram
   for(const sp in RAW.leagues){
@@ -648,36 +581,45 @@ let rbT=null; const rebuildSoon=()=>{ if(demo)return; clearTimeout(rbT); rbT=set
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length)await fn(items[i++])}))}
 // Odds de uma liga inteira: ≈2 créditos (vencedor + gols), não importa quantos jogos ela tenha
 async function fetchLeague(sp){
-  const evs=await api(`sports/${sp}/odds`,{regions:S.region,markets:"h2h,totals",oddsFormat:"decimal"});
+  const evs=await F().odds(cfg(),sp);
   const old=new Map((RAW.leagues[sp]?.events||[]).map(e=>[e.id,e]));
-  RAW.leagues[sp]={at:Date.now(),events:evs.map(e=>{const c=compactEvent(e),o=old.get(e.id);if(o&&o.sh!=null){c.sh=o.sh;c.sa=o.sa}return c})};
+  RAW.leagues[sp]={at:Date.now(),events:evs.map(c=>{const o=old.get(c.id);if(o&&o.sh!=null){c.sh=o.sh;c.sa=o.sa}return c})};
 }
 // Placar: só jogos ao vivo custa 1 crédito; com resultados recentes (para o histórico), 2
 async function fetchScores(sp,withHistory){
-  const map=parseScores(await api(`sports/${sp}/scores`,withHistory?{daysFrom:1}:{}));
+  const map=await F().placares(cfg(),sp,withHistory?1:0);
   if(withHistory) resolveHist(map);
   const L=RAW.leagues[sp]; if(L) L.events.forEach(e=>{const x=map.get(e.id); if(x&&!x.completed){e.sh=x.h;e.sa=x.a}});
 }
 function spentSince(before){ return before!=null&&S.remaining!=null?Math.max(0,before-S.remaining):null }
 function fmtAgo(t){ const m=Math.round((Date.now()-t)/60000); return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h${m%60?` ${m%60}`:""}` }
 
-async function loadLive(){
+// Gasto automático permitido hoje: saldo do começo do dia dividido pelos dias que faltam no mês
+function gastoHoje(){const a=acct();return a&&a.day===new Date().toLocaleDateString("pt-BR")?a.today:0}
+function cotaHoje(){const a=acct();return a&&a.remaining!=null?Motor.cotaDoDia(a.remaining+gastoHoje()):null}
+let forcarAte=0;
+async function loadLive(modo){
   if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key nas configurações para ver dados reais.");return}
-  let leagues=[...S.leagues];
+  const auto=modo!=="manual", forcar=!auto&&Date.now()<forcarAte; forcarAte=0;
+  const cota=cotaHoje();
+  if(auto&&S.quota&&cota!=null&&gastoHoje()>=cota){rebuild();setStatus(true,`Cota de hoje usada (${gastoHoje()} de ${cota} créditos). O app parou de gastar sozinho; “Dados reais” ainda busca.`);return}
+  let leagues=[...new Set([...S.leagues,...Papel.ligasDoFecho()])];
   if(!leagues.length){$("cfgBox").open=true;setStatus(false,"Escolha pelo menos uma liga.");return}
   const before=S.remaining, now=Date.now(), until=now+S.window*3600e3, errors=[];
   let reused=[], skipped=[];
-  // 1) reaproveita ligas atualizadas há pouco (grátis)
-  if(S.reuseMin>0){
-    reused=leagues.filter(sp=>RAW.leagues[sp]&&now-RAW.leagues[sp].at<S.reuseMin*60e3);
-    leagues=leagues.filter(sp=>!reused.includes(sp));
+  // 1) reaproveita ligas cuja odd ainda serve para a hora do jogo (grátis)
+  if(S.smart&&!forcar){
+    const serve=sp=>{const L=RAW.leagues[sp];return L&&!(S.precheck&&!L.events.length)&&!Motor.precisaBuscar(L,now)};
+    reused=leagues.filter(serve); leagues=leagues.filter(sp=>!reused.includes(sp));
+    if(!leagues.length&&reused.length){rebuild();if(!auto)forcarAte=Date.now()+12e3;
+      setStatus(true,`As odds salvas ainda servem para a hora dos jogos. Não gastou nada.${auto?"":` Toque de novo em “Dados reais” para buscar mesmo assim (≈${reused.length*2} créditos).`}`);return}
   }
   // 2) pergunta de graça quais ligas têm jogo na janela e só paga por essas
   if(S.precheck && leagues.length){
     setStatus(true,`Vendo quais ligas têm jogos (grátis)… 0/${leagues.length}`);
     const keep=[]; let n=0;
     await pool(leagues,4,async sp=>{
-      try{ const ev=await api(`sports/${sp}/events`,{});
+      try{ const ev=await F().jogos(cfg(),sp);
         if(ev.some(e=>{const t=new Date(e.commence_time).getTime();return t>now-2.5*3600e3&&t<=until})) keep.push(sp);
         else { skipped.push(sp); RAW.leagues[sp]={at:Date.now(),events:[]}; }
       }catch(e){ if(e.message==="BLOQUEADO") errors.push(e.message); else keep.push(sp) }
@@ -691,12 +633,12 @@ async function loadLive(){
     try{
       await fetchLeague(sp);
       const L=RAW.leagues[sp], hasLive=L.events.some(e=>new Date(e.commence_time).getTime()<=Date.now());
-      const hasPending=S.autoCheck&&Object.values(HIST).some(r=>r.sport===sp&&r.result==null&&r.start<Date.now()-110*60e3);
+      const hasPending=S.autoCheck&&(Object.values(HIST).some(r=>r.sport===sp&&r.result==null&&r.start<Date.now()-110*60e3)||Papel.ligasPendentes().includes(sp));
       if(S.scores && (hasLive||hasPending)) await fetchScores(sp,hasPending).catch(()=>{});
     }catch(e){ if(!/^(404|422)/.test(e.message)) errors.push(e.message) }
   });
   if(errors.includes("BLOQUEADO") && !Object.keys(RAW.leagues).length){
-    setStatus(false,"Este navegador bloqueou a conexão com a API. Em Configurações → Conexão, tente “Sempre via proxy”.");
+    setStatus(false,"Sem conexão com a fonte de odds. Confira a internet ou algum bloqueador do navegador.");
     return;
   }
   saveRaw(); lastLoadAt=Date.now(); rebuild();
@@ -704,8 +646,8 @@ async function loadLive(){
   const parts=[`Atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`];
   parts.push(spent!=null?`gastou ${spent} crédito${spent===1?"":"s"}`:`≈${leagues.length*2} créditos`);
   if(skipped.length) parts.push(`${skipped.length} liga${skipped.length===1?"":"s"} sem jogos pulada${skipped.length===1?"":"s"} de graça`);
-  if(reused.length) parts.push(`${reused.length} reaproveitada${reused.length===1?"":"s"} (atualizada${reused.length===1?"":"s"} há menos de ${S.reuseMin} min)`);
-  if(lastVia==="proxy") parts.push("via proxy");
+  if(reused.length) parts.push(`${reused.length} reaproveitada${reused.length===1?"":"s"} de graça`);
+  if(!auto&&reused.length&&!leagues.length){forcarAte=Date.now()+12e3;parts.push(`toque de novo em “Dados reais” para buscar mesmo assim (≈${reused.length*2} créditos)`)}
   setStatus(!errors.length, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Conexão bloqueada em algumas ligas"}`:parts.join(" · "));
 }
 function freeRefresh(){
@@ -718,31 +660,34 @@ function freeRefresh(){
 async function checkResults(){
   if(demo){toast("No modo demo o histórico é fictício.");return}
   const pend=Object.values(HIST).filter(r=>r.result==null&&r.start<Date.now()-110*60e3);
-  const sports=[...new Set(pend.map(r=>r.sport))];
+  const sports=[...new Set([...pend.map(r=>r.sport),...Papel.ligasPendentes()])];
   if(!sports.length){toast("Nenhum jogo terminado esperando resultado.");return}
   setStatus(true,"Conferindo resultados…");
   let n=0;
   for(const sp of sports){
-    try{ n+=resolveHist(parseScores(await api(`sports/${sp}/scores`,{daysFrom:3}))) }catch(e){ setStatus(false,"❌ "+e.message) }
+    try{ n+=resolveHist(await F().placares(cfg(),sp,3)) }catch(e){ setStatus(false,"❌ "+e.message) }
   }
   // jogos com mais de 3 dias não podem mais ser conferidos pela API
   for(const r of Object.values(HIST)) if(r.result==null && r.start<Date.now()-3*86400e3){r.result="expired"}
-  saveHist();
+  saveHist(); Papel.vencer();
   setStatus(true,`${n} resultado(s) conferido(s).`);
   render();
 }
 
 // ---------- Histórico ----------
 function recordHist(list){
-  if(demo||!S.histOn)return;
+  if(demo)return;
+  const agora=Date.now(), at=new Map(list.map(b=>[b.id,b.loadedAt]));
+  const fecha=(o,id,tipo,lado,inicio)=>{const v=at.get(id),p=chanceDe(id,tipo,lado);
+    if(!v||p==null||v>=inicio||!(v>(o.vistoEm||0)))return false; o.pFecho=p;o.vistoEm=v;o.inicio=inicio;return true};
+  Papel.fechar(fecha);
   let ch=false;
-  for(const b of list){
-    if(b.live)continue;
-    const r=HIST[b.key];
-    if(r&&r.result!=null)continue;
-    if(!r && b.prob*100<S.minProb)continue;
+  for(const r of Object.values(HIST))if(r.result==null)ch=fecha(r,r.id,r.type,r.side,r.start)||ch;
+  if(S.histOn)for(const b of list){
+    if(b.live||b.start<=agora||HIST[b.key]||b.prob*100<S.minProb)continue;
+    // prob e odd são as da primeira vez que o palpite apareceu; o fechamento fica em pFecho
     HIST[b.key]={key:b.key,id:b.id,sport:b.sport,league:b.league,home:b.home,away:b.away,type:b.type,side:b.side,
-      label:b.label,prob:b.prob,odd:b.odd,fairOdd:b.fairOdd,src:b.src,start:b.start,result:null};
+      label:b.label,prob:b.prob,odd:b.liquida,fairOdd:b.fairOdd,src:b.src,start:b.start,selo:b.selo,result:null,pFecho:b.prob,vistoEm:b.loadedAt,inicio:b.start};
     ch=true;
   }
   const keys=Object.keys(HIST);
@@ -758,12 +703,12 @@ function makeDemoHist(){
     const h=teams[i%12], a=opp[(i*5)%12], key="h"+i;
     out[key]={key,id:key,type,side:"home",label:type==="fav"?`Vitória do ${h}`:MKT[type],home:h,away:a,league:"Demo",
       prob,odd:["fav","over"].includes(type)?+(0.97/prob).toFixed(2):null,fairOdd:1/prob,start:Date.now()-(i+2)*5*3600e3,
-      result:w?"win":"loss",final:w?"2–1":"0–1",src:"demo"};
+      result:w?"win":"loss",final:w?"2–1":"0–1",src:"demo",pFecho:Math.min(.97,prob*(0.97+Math.random()*.06)),vistoEm:Date.now()-(i+2)*5*3600e3-9e5};
   }
   return out;
 }
 function statsOf(recs){
-  const st=+$("stake").value||10;
+  const st=1;
   const n=recs.length, hits=recs.filter(r=>r.result==="win").length;
   const exp=n?recs.reduce((s,r)=>s+r.prob,0)/n:0;
   const profit=recs.reduce((s,r)=>s+(r.result==="win"?st*((r.odd||r.fairOdd)-1):-st),0);
@@ -771,7 +716,7 @@ function statsOf(recs){
 }
 function calRow(name,s){
   if(!s.n)return `<tr><td>${name}</td><td>0</td><td colspan="3" style="color:var(--mut)">sem jogos ainda</td></tr>`;
-  const money=(s.profit>=0?"+":"−")+"R$ "+Math.abs(s.profit).toFixed(2).replace(".",",");
+  const money=Papel.sinal(s.profit);
   return `<tr><td>${name}</td><td>${s.n}</td><td>${Math.round(s.exp*100)}% → <b class="${s.rate>=s.exp-0.03?"pos":"neg"}">${Math.round(s.rate*100)}%</b></td>
     <td><div class="cal" title="barra: acerto real · traço: esperado"><i style="width:${(s.rate*100).toFixed(0)}%"></i><u style="left:${(s.exp*100).toFixed(0)}%"></u></div></td>
     <td class="${s.profit>=0?"pos":"neg"}">${money}</td></tr>`;
@@ -781,48 +726,50 @@ function renderHist(){
   const recs=Object.values(src), done=recs.filter(r=>r.result==="win"||r.result==="loss");
   const pending=recs.filter(r=>r.result==null);
   const ignored=recs.filter(r=>r.result==="ignored").length;
-  const st=+$("stake").value||10;
+  const st=1;
   const bands=[[0,.5,"abaixo de 50%"],[.5,.6,"50% a 59%"],[.6,.7,"60% a 69%"],[.7,.8,"70% a 79%"],[.8,1.01,"80% ou mais"]];
-  const head=`<tr><th>Grupo</th><th>Apostas</th><th>Esperado → real</th><th>Comparação</th><th>Lucro (R$ ${st} cada)</th></tr>`;
+  const head=`<tr><th>Grupo</th><th>Palpites</th><th>Esperado → real</th><th>Comparação</th><th>Saldo (1 un. cada)</th></tr>`;
   const bandRows=bands.map(([a,b,n])=>calRow(n,statsOf(done.filter(r=>r.prob>=a&&r.prob<b)))).filter(x=>!x.includes(">0<")).join("");
   const typeRows=Object.entries(MKT).map(([k,n])=>calRow(n,statsOf(done.filter(r=>r.type===k)))).join("");
   const tot=statsOf(done);
+  const cl=Motor.faixa(done.filter(r=>r.odd&&r.pFecho&&r.start-r.vistoEm<=3600e3).map(r=>Motor.clv(r.odd,r.pFecho)));
   const recent=done.sort((a,b)=>b.start-a.start).slice(0,30).map(r=>
     `<div class="hist-row"><span class="r ${r.result==="win"?"pos":"neg"}">${r.result==="win"?"✓":"✗"}</span>
      <span class="d">${TAG[r.type]||""}${esc(r.home)} × ${esc(r.away)} <b>${esc(r.final||"")}</b><br><span style="color:var(--mut)">${esc(r.label)} · ${new Date(r.start).toLocaleDateString("pt-BR")}</span></span>
-     <span class="p">${Math.round(r.prob*100)}% · odd ${(r.odd||r.fairOdd).toFixed(2)}</span></div>`).join("");
+     <span class="p">${Math.round(r.prob*100)}% · odd ${Papel.num(r.odd||r.fairOdd)}</span></div>`).join("");
   $("list").innerHTML=`
     ${demo?'<div class="warn">Modo demo: este histórico é fictício e serve só para mostrar como a tela funciona.</div>':""}
     <div class="panel">
-      <div style="font-size:14px">O app guarda cada aposta acima de ${S.minProb}% antes do jogo começar e confere o resultado depois.
+      <div style="font-size:14px">O app guarda sozinho cada palpite acima de ${S.minProb}% antes do jogo começar e confere o resultado depois.
       Se o <b>acerto real</b> ficar perto do <b>esperado</b>, as probabilidades estão confiáveis.</div>
       <div class="summary" style="margin:12px 0 0">
-        <div class="kpi"><b>${done.length}</b><span>apostas conferidas</span></div>
+        <div class="kpi"><b>${done.length}</b><span>palpites conferidos</span></div>
         <div class="kpi"><b>${done.length?Math.round(tot.rate*100)+"%":"–"}</b><span>acerto real</span></div>
         <div class="kpi"><b>${done.length?Math.round(tot.exp*100)+"%":"–"}</b><span>acerto esperado</span></div>
-        <div class="kpi"><b class="${tot.profit>=0?"pos":"neg"}">${done.length?(tot.profit>=0?"+":"−")+Math.abs(tot.profit).toFixed(0):"–"}</b><span>lucro em R$</span></div>
+        <div class="kpi"><b class="${tot.profit>=0?"pos":"neg"}">${done.length?(tot.profit>=0?"+":"−")+Math.abs(tot.profit).toFixed(0):"–"}</b><span>saldo em unidades</span></div>
       </div>
+      <p class="note" style="font-size:13.5px"><b>Contra o fechamento:</b> ${cl.n<2?"ainda não há palpites com odd vista na última hora antes do jogo.":Papel.fraseClv(cl)}</p>
       <div class="row-btns">
         <button id="btnCheck" class="pri" type="button">🔄 Conferir resultados (${pending.length} pendente${pending.length===1?"":"s"})</button>
         <button id="btnIgnore" type="button"${pending.length?"":" disabled"}>🚫 Ignorar pendentes</button>
         <button id="btnClearHist" class="danger" type="button">Apagar histórico</button>
       </div>
       <div class="note">Conferir gasta cerca de 2 créditos por liga com jogos pendentes. <b>Ignorar pendentes</b> tira esses jogos da fila de conferência, e eles não gastam mais nenhum crédito.
-      ${ignored?`${ignored} aposta${ignored===1?"":"s"} ignorada${ignored===1?"":"s"} (fora das estatísticas). `:""}${S.histOn?"":"<b>O histórico está desligado</b>: novas apostas não estão sendo salvas. "}A API só guarda resultados dos últimos 3 dias.</div>
+      ${ignored?`${ignored} palpite${ignored===1?"":"s"} ignorado${ignored===1?"":"s"} (fora das estatísticas). `:""}${S.histOn?"":"<b>O histórico está desligado</b>: novos palpites não estão sendo salvos. "}A API só guarda resultados dos últimos 3 dias.</div>
     </div>
     <h2>Por faixa de probabilidade</h2>
-    <div class="panel tbl-wrap"><table>${head}${bandRows||'<tr><td colspan="5" style="color:var(--mut)">Ainda não há apostas conferidas.</td></tr>'}</table></div>
+    <div class="panel tbl-wrap"><table>${head}${bandRows||'<tr><td colspan="5" style="color:var(--mut)">Ainda não há palpites conferidos.</td></tr>'}</table></div>
     <h2>Por mercado</h2>
     <div class="panel tbl-wrap"><table>${head}${typeRows}</table></div>
-    <div class="note">Lucro calculado com a melhor odd vista antes do jogo. Para apostas de modelo, sem odd de casa, usa a odd justa.</div>
-    <h2>Últimas apostas conferidas</h2>
+    <div class="note">Saldo no papel, com a melhor odd da primeira vez que o palpite apareceu. Palpites de modelo usam a odd justa, então só servem para medir acerto.</div>
+    <h2>Últimos palpites conferidos</h2>
     <div class="panel">${recent||'<div style="color:var(--mut)">Nada conferido ainda. Volte depois que os jogos acabarem.</div>'}</div>`;
   $("btnCheck").onclick=checkResults;
   $("btnIgnore").onclick=e=>{
     const b=e.currentTarget;
     if(b.dataset.c){
       let n=0; for(const r of Object.values(src)) if(r.result==null){r.result="ignored";n++}
-      if(!demo)saveHist(); render(); toast(`${n} aposta(s) pendente(s) ignorada(s). Nenhum crédito será gasto com elas.`);
+      if(!demo)saveHist(); render(); toast(`${n} palpite(s) pendente(s) ignorada(s). Nenhum crédito será gasto com elas.`);
     } else { b.dataset.c="1"; b.textContent=`Toque de novo para ignorar ${pending.length}`; setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="🚫 Ignorar pendentes"}},4000) }
   };
   $("btnClearHist").onclick=e=>{
@@ -867,7 +814,7 @@ function renderAcct(){
 }
 async function checkCredits(){
   const before=acct()?.at;
-  try{ await api("sports",{});
+  try{ await F().teste(cfg());
     toast(acct()?.at!==before?"Saldo atualizado. Essa consulta não gasta créditos.":"A API não informou o saldo agora. Ele aparece na próxima atualização de odds.") }
   catch(e){ toast("Não consegui consultar o saldo: "+(e.message==="BLOQUEADO"?"conexão bloqueada":e.message)) }
 }
@@ -876,16 +823,10 @@ $("keyLabel").onchange=e=>{const a=acct(); if(!a){toast("Cole a API key primeiro
 $("apiKey").addEventListener("change",()=>{const a=acct(); $("keyLabel").value=a?.label||""; S.remaining=a?.remaining??null; store.set("remaining",S.remaining); credInfo()});
 function credInfo(){
   renderAcct();
-  const L=S.leagues.length, per=L*2+(S.scores?L*2:0);
-  const perHour=S.refresh>0?Math.round(per*3600/S.refresh):null;
-  let txt=`≈ <b>${per}</b> créditos por atualização (${L} liga${L===1?"":"s"} × 2${S.scores?" + placar, quando há jogo ao vivo"+(S.autoCheck?" ou resultado pendente":""):""}). `;
-  txt+= perHour!=null ? `Com o app aberto: até <b>${perHour}</b> por hora.` : "No modo manual, só gasta quando você clica em Dados reais.";
-  if(S.remaining!=null){
-    txt+=` Restam <b>${S.remaining}</b> créditos`;
-    if(perHour) txt+=`, o que dá cerca de <b>${(S.remaining/perHour).toFixed(1).replace(".",",")} h</b> de app aberto`;
-    else txt+=`, o que dá cerca de <b>${Math.floor(S.remaining/Math.max(per,1))}</b> atualizações manuais`;
-    txt+=". O plano grátis renova 500 por mês.";
-  }
+  const L=S.leagues.length, per=L*2, c=cotaHoje();
+  let txt=`Buscar tudo de novo: ≈ <b>${per}</b> créditos (${L} liga${L===1?"":"s"} × 2${S.scores?", mais o placar quando há jogo ao vivo":""}). `;
+  if(S.remaining!=null)txt+=`Restam <b>${S.remaining}</b>${c!=null?`; a cota de hoje é <b>${c}</b> e já foram <b>${gastoHoje()}</b>`:""}. `;
+  txt+=S.refresh>0?"O app confere a cada intervalo, mas só paga pelas ligas com odd velha.":"No modo manual, só gasta quando você toca em Dados reais.";
   $("credInfo").innerHTML=txt;
   // avisos de créditos baixos
   const r=S.remaining;
@@ -931,7 +872,7 @@ function runAlerts(list){
   fresh.sort((a,b)=>b.prob-a.prob);
   fresh.slice(0,3).forEach(b=>notify(`⚽ ${Math.round(b.prob*100)}% · ${b.label}`,`${b.home} × ${b.away} · ${b.league}${b.odd?` · odd ${b.odd.toFixed(2)}`:""}`));
   beep();
-  toast(`🔔 ${fresh.length} aposta(s) nova(s) acima de ${S.alertProb}%: ${fresh[0].home} × ${fresh[0].away}, ${fresh[0].label}`);
+  toast(`🔔 ${fresh.length} palpite(s) nova(s) acima de ${S.alertProb}%: ${fresh[0].home} × ${fresh[0].away}, ${fresh[0].label}`);
 }
 $("btnTestAlert").onclick=async()=>{
   if("Notification" in window && Notification.permission==="default"){try{await Notification.requestPermission()}catch{}}
@@ -969,7 +910,7 @@ function setStatus(on,txt){$("dot").className="dot"+(on?" on":"");$("statusTxt")
 function color(p){return p>=.75?"var(--good)":p>=.65?"var(--ok)":p>=.55?"var(--mid)":"var(--low)"}
 const fmtTime=t=>new Date(t).toLocaleString("pt-BR",{weekday:"short",hour:"2-digit",minute:"2-digit"});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const evOf=b=>b.odd?b.prob*b.odd-1:0;
+const evOf=b=>b.ev||0;
 
 function setBets(list){
   const above=new Set(list.filter(b=>b.prob*100>=S.minProb).map(b=>b.key));
@@ -990,28 +931,30 @@ function render(){
   const hs=statsOf(Object.values(demo?(demoHist||(demoHist=makeDemoHist())):HIST).filter(r=>r.result==="win"||r.result==="loss"));
   $("kHit").textContent=hs.n?`${Math.round(hs.rate*100)}%`:"–";
   if(filter==="hist"){renderHist();return}
+  if(filter==="sim"){Papel.desenhar();return}
+  if(filter==="estudo"){$("list").innerHTML=Papel.ESTUDO;return}
 
   let list=bets.filter(b=>b.prob*100>=S.minProb&&passOdd(b));
   if(filter==="all") list=list.filter(b=>S.markets.includes(b.type));
   else if(filter==="live") list=list.filter(b=>b.live&&S.markets.includes(b.type));
-  else if(filter==="value") list=list.filter(b=>evOf(b)>0.02);
+  else if(filter==="value") list=bets.filter(b=>b.selo&&passOdd(b));
   else if(filter==="more") list=list.filter(b=>EXTRA.includes(b.type));
   else list=list.filter(b=>b.type===filter);
   // Ordenação: probabilidade é o fator principal; leve bônus para valor (EV positivo)
   list.sort((a,b)=>(b.prob+Math.max(0,evOf(b))*0.1)-(a.prob+Math.max(0,evOf(a))*0.1));
   if(filter==="all"){const seen=new Set(); list=list.filter(b=>!seen.has(b.id)&&seen.add(b.id));}
-  if(!list.length){$("list").innerHTML=`<div class="empty">${bets.length?`Nenhuma aposta acima de ${S.minProb}%${S.minOdd>1?` com odd ${S.minOdd.toFixed(1).replace(".",",")} ou mais`:""} nesta aba. Baixe a probabilidade ou a odd mínima, ou ligue mais mercados nas configurações.`:"Sem dados ainda. Clique em Demo ou em Dados reais."}</div>`;return}
+  if(!list.length){$("list").innerHTML=`<div class="empty">${bets.length?filter==="value"?"Nenhum preço acima da chance real agora. Isso é o normal: o mercado quase sempre cobra mais do que paga.":`Nenhum palpite acima de ${S.minProb}%${S.minOdd>1?` com odd ${S.minOdd.toFixed(1).replace(".",",")} ou mais`:""} nesta aba. Baixe a probabilidade ou a odd mínima, ou ligue mais mercados nas configurações.`:"Sem dados ainda. Clique em Demo ou em Dados reais."}</div>`;return}
   $("list").innerHTML=list.slice(0,60).map(b=>{
     const p=Math.round(b.prob*100), c=color(b.prob), v=evOf(b), inSlip=slip.has(b.key), isNew=newKeys.has(b.key);
     const oddsHtml=b.odd
-      ? `<b>${b.odd.toFixed(2)}</b><small>melhor odd${b.book?" · "+esc(b.book):""}</small><small>justa ${b.fairOdd.toFixed(2)}${v>0?` · <span class="ev">EV +${(v*100).toFixed(1)}%</span>`:""}</small>`
-      : `<b>${b.fairOdd.toFixed(2)}</b><small>odd justa</small><small>aceite só acima disso</small>`;
+      ? `<b>${Papel.num(b.odd)}</b><small>melhor de ${b.books} casas</small><small>justa ${Papel.num(b.fairOdd)}${b.selo?` · <span class="ev">vantagem ${Papel.pc(v)}</span>`:""}</small>`
+      : `<b>${Papel.num(b.fairOdd)}</b><small>odd justa</small><small>conta do modelo</small>`;
     return `<div class="bet${isNew?" new":""}">
       <div class="ring" style="background:conic-gradient(${c} ${p*3.6}deg,var(--line) 0)"><span>${p}%</span></div>
       <div style="min-width:0">
         <div class="match">${esc(b.home)} × ${esc(b.away)}${b.score?`<span class="score">${esc(b.score)}</span>`:""}</div>
         <div class="meta">${b.live?`<span class="tag t-live">AO VIVO ${esc(b.minute||"")}</span>`:""}${esc(b.league)} · ${b.live?"começou "+fmtTime(b.start):fmtTime(b.start)} · ${b.books} casas${b.note?" · "+esc(b.note):""}${!demo&&b.loadedAt&&Date.now()-b.loadedAt>10*60e3?` · <span class="age">odds ${fmtAgo(b.loadedAt)}</span>`:""}</div>
-        <div class="pick">${isNew?'<span class="tag t-new">NOVO</span>':""}${TAG[b.type]}${b.src==="modelo"?'<span class="tag t-model">MODELO</span>':""}${v>0.02?'<span class="tag t-val">VALOR</span>':""} ${esc(b.label)}</div>
+        <div class="pick">${isNew?'<span class="tag t-new">NOVO</span>':""}${TAG[b.type]}${b.src==="modelo"?'<span class="tag t-model">MODELO</span>':""}${b.selo==="valor"?'<span class="tag t-val">PREÇO BOM</span>':b.selo==="conferir"?'<span class="tag t-sus">PREÇO SUSPEITO</span>':""} ${esc(b.label)}</div>
       </div>
       <div class="odds">${oddsHtml}</div>
       <button class="add${inSlip?" on":""}" data-k="${esc(b.key)}" aria-label="${inSlip?"Remover do":"Adicionar ao"} bilhete">${inSlip?"✓":"+"}</button></div>`;
@@ -1033,19 +976,20 @@ function renderSlip(){
   $("slip").hidden=!items.length;
   if(!items.length)return;
   // jogos diferentes são tratados como independentes
-  const prob=items.reduce((a,b)=>a*b.prob,1), odd=items.reduce((a,b)=>a*(b.odd||b.fairOdd),1), st=+$("stake").value||0;
+  const prob=items.reduce((a,b)=>a*b.prob,1);
   $("sN").textContent=items.length;
   $("sProb").textContent=(prob*100).toFixed(prob<.1?1:0)+"%";
   $("sProb").style.color=color(prob);
-  $("sOdd").textContent=odd.toFixed(2);
-  $("sRet").textContent="R$ "+(st*odd).toFixed(2).replace(".",",");
-  const w=$("sWarn");
-  if(prob<0.5){w.hidden=false;w.textContent=`⚠ Bilhete arriscado: a chance de acertar tudo é ${Math.round(prob*100)}%, menor que cara ou coroa. Cada seleção a mais derruba essa chance.`}
-  else w.hidden=true;
+  const chave=items.map(b=>b.key+b.odd).join(); if(renderSlip.k!==chave){renderSlip.k=chave;$("sOddIn").value=items.reduce((a,b)=>a*(b.liquida||b.fairOdd),1).toFixed(2)}
+  const oIn=+$("sOddIn").value||0, ev=prob*oIn-1, lim=Motor.valorAposta(prob,oIn,100), w=$("sWarn");
+  $("sOdd").textContent=Papel.num(1/prob); $("sEv").textContent=oIn>1?Papel.pc(ev):"–"; $("sEv").style.color=ev>=0?"var(--good)":"var(--low)";
+  w.hidden=false; w.style.color=lim>0?"var(--mut)":"";
+  w.textContent=(lim>0?`Há vantagem na conta. Numa banca fictícia de 100 unidades, o limite seria ${Papel.num(lim)} un.`:"A odd não paga mais que a chance real: pela conta, o certo é ficar de fora.")
+    +(items.length>1?" Cada jogo a mais cobra a margem da casa outra vez.":"");
   $("sItems").textContent=items.map(b=>`${b.home} × ${b.away}: ${b.label} (${Math.round(b.prob*100)}%)`).join(" · ")
     + (items.some(b=>!b.odd)?" · seleções de modelo usam a odd justa como referência":"");
 }
-$("stake").oninput=()=>{renderSlip();if(filter==="hist")render()};
+$("sOddIn").oninput=()=>renderSlip(); $("sReg").onclick=()=>Papel.anotar();
 $("sClear").onclick=()=>{slip.clear();render();renderSlip()};
 
 // Atualização automática; com o app em segundo plano ela espera (a não ser que você permita), para não gastar à toa
@@ -1059,8 +1003,8 @@ document.addEventListener("visibilitychange",()=>{
   if(missed&&!demo&&S.refresh>0){missed=false;loadLive()}
   rebuildSoon();   // ao voltar ao app, refaz a tela (grátis) para atualizar quem está ao vivo
 });
-function startDemo(){demo=true;seenKeys=null;alertSeen=null;slip.clear();setBets(demoData());setStatus(true,"Modo demo: dados fictícios para testar o app");schedule()}
-$("btnStart").onclick=()=>{if(demo){demo=false;seenKeys=null;alertSeen=null;slip.clear();renderSlip();bets=[]}loadLive();schedule()};
+function startDemo(){demo=true;Papel.zerarDemo();seenKeys=null;alertSeen=null;slip.clear();setBets(demoData());setStatus(true,"Modo demo: dados fictícios para testar o app");schedule()}
+$("btnStart").onclick=()=>{if(demo){demo=false;seenKeys=null;alertSeen=null;slip.clear();renderSlip();bets=[]}loadLive("manual");schedule()};
 $("btnFree").onclick=freeRefresh;
 $("btnDemo").onclick=startDemo;
 $("btnTest").onclick=testConn;
@@ -1087,7 +1031,7 @@ function boot(){
 // ---------- Tela de boas-vindas: nome de quem usa (e a chave) ----------
 function showWelcome(){
   $("wName").value=S.userName||acct()?.label||"";
-  $("wKey").value=S.apiKey||"";
+  $("wKey").value=S.apiKey||""; $("wKeyLb").textContent=`Chave da ${F().nome} (opcional agora)`;
   $("wErr").hidden=true;
   $("wCancel").hidden=!S.userName;   // trocar de usuário: dá para desistir
   $("welcome").hidden=false;
@@ -1099,7 +1043,7 @@ function finishWelcome(withKey){
   if(name.length<2){err("Escreva seu nome ou e-mail para continuar.");$("wName").focus();return}
   if(withKey&&key&&key.length<10){err("Essa chave parece incompleta. Confira e cole de novo.");$("wKey").focus();return}
   S.userName=name; store.set("userName",name);
-  if(withKey&&key&&key!==S.apiKey){ S.apiKey=key; store.set("apiKey",key); $("apiKey").value=key; S.remaining=acct()?.remaining??null; }
+  if(withKey&&key&&key!==S.apiKey){ S.apiKey=key; store.set(F().guardaChave,key); $("apiKey").value=key; S.remaining=acct()?.remaining??null; }
   const a=acct(); if(a){a.label=name;saveAcct()}
   $("keyLabel").value=a?.label||"";
   $("welcome").hidden=true;
@@ -1109,7 +1053,7 @@ $("wForm").addEventListener("submit",e=>{e.preventDefault();finishWelcome(true)}
 $("wDemo").onclick=()=>finishWelcome(false);
 $("wCancel").onclick=()=>{$("welcome").hidden=true};
 // Saldo de créditos assim que o app abre (consulta grátis)
-async function silentBalance(){ if(!S.apiKey)return; try{ await api("sports",{}) }catch{} renderAcct() }
+async function silentBalance(){ if(!S.apiKey)return; try{ await F().teste(cfg()) }catch{} renderAcct() }
 if(!S.userName && acct()?.label){ S.userName=acct().label; store.set("userName",S.userName) }
 if(S.userName) boot(); else showWelcome();
 </script>

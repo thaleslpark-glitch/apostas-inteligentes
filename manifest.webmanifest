@@ -1,7 +1,7 @@
 {
   "name": "Apostas Inteligentes",
   "short_name": "Apostas",
-  "description": "Apostas de futebol ordenadas por probabilidade: favoritos, +2.5 gols e combos.",
+  "description": "Estudo de odds de futebol: chances reais, palpites no papel e linha de fechamento. Sem dinheiro.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
