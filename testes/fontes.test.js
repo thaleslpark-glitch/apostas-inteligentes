@@ -12,6 +12,14 @@ t("placares e erros em português",async()=>{
   falso({},401); await a.rejects(O.teste({chave:"K"}),/não aceitou a chave/); falso({},429); await a.rejects(O.teste({chave:"K"}),/créditos acabaram/);
   global.fetch=async()=>{throw 1}; await a.rejects(O.teste({chave:"K"}),/BLOQUEADO/);
 });
+const raiz=path.join(__dirname,".."), focadas=path.join(raiz,"../../software/site-gabriel-publicado/jogar/apostas-focadas");
+const semProxy=arqs=>{for(const f of arqs){const s=fs.readFileSync(f,"utf8");a.ok(!/corsproxy|allorigins|proxy/i.test(s.replace(/\/\/ Versões antigas guardavam um proxy.*\n.*ai_proxy.*\n/,"")),f);
+    for(const u of s.match(/https?:\/\/[^"'`\s<>)]+/g)||[])a.ok(/^https:\/\/(api\.the-odds-api\.com|the-odds-api\.com|fonts\.googleapis\.com)/.test(u),f+" "+u)}};
+t("Gerais: só chamada direta e apaga o proxy salvo por versões antigas",()=>{
+  semProxy(["gerais/index.html","gerais/sw.js"].map(f=>path.join(raiz,f)));
+  const s=fs.readFileSync(path.join(raiz,"gerais/index.html"),"utf8"); a.ok(s.includes('localStorage.removeItem("ai_proxy")')); a.ok(!/S\.conn|id="conn"|id="proxy"/.test(s));
+});
+t("Focadas sem proxy",{skip:!fs.existsSync(focadas)&&"Focadas não está neste PC"},()=>semProxy(["app.js","index.html","motor.js"].map(f=>path.join(focadas,f))));
 t("nenhum arquivo usa proxy nem manda a chave para outro endereço",()=>{
   for(const f of ["index.html","motor.js","fontes.js","papel.js","sw.js"]){const s=fs.readFileSync(path.join(__dirname,"..",f),"utf8");a.ok(!/corsproxy|allorigins|proxy/i.test(s),f);
     for(const u of s.match(/https?:\/\/[^"'`\s<>)]+/g)||[])a.ok(/^https:\/\/(api\.the-odds-api\.com|the-odds-api\.com|fonts\.googleapis\.com)/.test(u),f+" "+u)}

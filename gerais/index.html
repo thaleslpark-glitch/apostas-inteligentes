@@ -352,24 +352,8 @@ select:disabled,input:disabled{opacity:.5}
   <div class="note">O aviso aparece enquanto o app estiver aberto, mesmo em outra aba. No iPhone, as notificações só funcionam com o app adicionado à tela inicial.</div>
 
   <div class="sec-title">Conexão</div>
-  <div class="grid">
-    <div>
-      <label for="conn">Conexão com a API</label>
-      <select id="conn">
-        <option value="auto">Automática: direta e, se falhar, via proxy</option>
-        <option value="direct">Só direta (mais segura)</option>
-        <option value="proxy">Sempre via proxy</option>
-      </select>
-    </div>
-    <div>
-      <label for="proxy">Endereço do proxy (o link da API é colocado no final)</label>
-      <input id="proxy" type="text" autocomplete="off">
-    </div>
-    <div>
-      <label>&nbsp;</label>
-      <button id="btnTest" type="button">🔌 Testar conexão</button>
-    </div>
-  </div>
+  <div class="row-btns"><button id="btnTest" type="button">🔌 Testar conexão (grátis)</button></div>
+  <div class="note">O app fala direto com a The Odds API. A chave não passa por nenhum outro site.</div>
 </details>
 
 <div class="warn">📊 A probabilidade vem do <b>consenso das casas</b>, sem a margem delas. Apostas marcadas como <b>modelo</b> são calculadas por Poisson a partir dessas odds. Nenhuma aposta é certa: aposte só o que pode perder. +18.</div>
@@ -501,7 +485,6 @@ const S = {
   refresh: store.get("refresh",600), window: store.get("window",24),
   leagues: store.get("leagues",DEFAULT_LEAGUES), scores: store.get("scores",false),
   markets: store.get("markets",["fav","over","combo"]),
-  conn: store.get("conn","auto"), proxy: store.get("proxy","https://corsproxy.io/?url="),
   alertOn: store.get("alertOn",false), alertProb: store.get("alertProb",75),
   remaining: store.get("remaining",null),
   histOn: store.get("histOn",true), autoCheck: store.get("autoCheck",true), eco: store.get("eco",false),
@@ -511,10 +494,12 @@ const S = {
 let HIST = store.get("hist",{});
 const saveHist=()=>store.set("hist",HIST);
 const $ = id => document.getElementById(id);
+// Versões antigas guardavam um proxy de terceiros que podia receber a chave: apaga esses valores
+try{ localStorage.removeItem("ai_conn"); localStorage.removeItem("ai_proxy") }catch{}
 
 $("apiKey").value=S.apiKey; $("region").value=S.region; $("minProb").value=S.minProb;
 $("refresh").value=S.refresh; $("window").value=S.window; $("scores").checked=S.scores;
-$("conn").value=S.conn; $("proxy").value=S.proxy; $("alertOn").checked=S.alertOn; $("alertProb").value=S.alertProb;
+$("alertOn").checked=S.alertOn; $("alertProb").value=S.alertProb;
 $("minProbVal").textContent=S.minProb+"%"; $("alertProbVal").textContent=S.alertProb+"%";
 
 function makeChip(k,text,sel,onToggle,extraCls=""){
@@ -605,7 +590,7 @@ function renderMarketChips(){
 }
 renderMarketChips();
 
-["apiKey","region","window","conn","proxy"].forEach(id=>$(id).onchange=e=>{
+["apiKey","region","window"].forEach(id=>$(id).onchange=e=>{
   S[id]= id==="window" ? +e.target.value : e.target.value.trim(); store.set(id,S[id]);
   if(id==="window") rebuildSoon();
 });
@@ -637,7 +622,7 @@ $("alertOn").onchange=async e=>{
     toast("Notificações bloqueadas neste navegador. Você vai receber o aviso na tela e um som.");
 };
 
-let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set(), alertSeen=null, demoHist=null, lastVia="";
+let filter="all", bets=[], timer=null, demo=false, seenKeys=null, newKeys=new Set(), alertSeen=null, demoHist=null;
 const slip=new Map();
 $("tabs").onclick=e=>{const t=e.target.closest(".tab");if(!t)return;filter=t.dataset.f;
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("sel",x===t));render()};
@@ -741,10 +726,8 @@ function analyze(ev, leagueName, sport){
 async function api(path, params){
   const u=new URL("https://api.the-odds-api.com/v4/"+path);
   u.searchParams.set("apiKey",S.apiKey); for(const k in params)u.searchParams.set(k,params[k]);
-  let r=null;
-  if(S.conn!=="proxy"){ try{ r=await fetch(u); lastVia="direta" }catch{} }
-  if(!r && S.conn!=="direct" && S.proxy){ try{ r=await fetch(S.proxy+encodeURIComponent(u.toString())); lastVia="proxy" }catch{} }
-  if(!r) throw new Error("BLOQUEADO");
+  // Só chamada direta: a chave vai apenas para a própria API
+  let r; try{ r=await fetch(u,{referrerPolicy:"no-referrer"}) }catch{ throw new Error("BLOQUEADO") }
   const rem=r.headers.get("x-requests-remaining"), used=r.headers.get("x-requests-used");
   if(rem!=null && rem!==""){ S.remaining=Math.floor(+rem); store.set("remaining",S.remaining);
     onCredits(S.remaining, used!=null&&used!==""?Math.floor(+used):null); credInfo(); }
@@ -757,8 +740,8 @@ async function testConn(){
   if(!S.apiKey){$("cfgBox").open=true;$("apiKey").focus();setStatus(false,"Cole sua API key antes de testar.");return}
   setStatus(true,"Testando conexão…");
   try{const sp=await api("sports",{});const n=sp.filter(s=>s.group==="Soccer").length;
-    setStatus(true,`✅ Conexão OK (${lastVia}). ${n} campeonatos de futebol disponíveis. Este teste não gasta créditos.`)}
-  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão: este navegador ou link bloqueou a API e o proxy também falhou.":"❌ "+e.message)}
+    setStatus(true,`✅ Conexão direta OK. ${n} campeonatos de futebol disponíveis. Este teste não gasta créditos.`)}
+  catch(e){setStatus(false,e.message==="BLOQUEADO"?"❌ Sem conexão com a The Odds API. Confira a internet ou algum bloqueador do navegador.":"❌ "+e.message)}
 }
 // Lê os placares e resolve o histórico
 function parseScores(list){
@@ -883,7 +866,7 @@ async function loadLive(only){
     }catch(e){ if(!/^(404|422)/.test(e.message)) errors.push(e.message) }
   });
   if(errors.includes("BLOQUEADO") && errors.length===leagues.length && leagues.length){
-    setStatus(false,"Este navegador bloqueou a conexão com a API. Em Configurações → Conexão, tente “Sempre via proxy”.");
+    setStatus(false,"Sem conexão com a The Odds API. Confira a internet ou algum bloqueador do navegador.");
     return;
   }
   saveRaw(); lastLoadAt=Date.now(); rebuild();
@@ -892,7 +875,6 @@ async function loadLive(only){
   parts.push(spent!=null?`gastou ${spent} crédito${spent===1?"":"s"}`:`≈${leagues.length*2} créditos`);
   if(skipped.length) parts.push(`${skipped.length} liga${skipped.length===1?"":"s"} sem jogos pulada${skipped.length===1?"":"s"} de graça`);
   if(reused.length) parts.push(`${reused.length} reaproveitada${reused.length===1?"":"s"} (atualizada${reused.length===1?"":"s"} há menos de ${S.reuseMin} min)`);
-  if(lastVia==="proxy") parts.push("via proxy");
   setStatus(!errors.length, errors.length?`⚠ ${errors.find(e=>e!=="BLOQUEADO")||"Algumas ligas falharam"}`:parts.join(" · "));
 }
 function freeRefresh(){
